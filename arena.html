@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Los septuagésimos sextos juegos del hambre</title>
+<title>Los juegos del hambre</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -37,7 +37,7 @@ button:disabled{opacity:.45;cursor:default}
 .chip.on{color:var(--gold);border-color:#5a4520}
 </style>
 <header class="wrap top" style="padding-bottom:0">
-  <h1>Los septuagésimos sextos <span>juegos del hambre</span></h1>
+  <h1>Los <span>juegos del hambre</span></h1>
   <span class="chip" id="aiChip">Conectando con la IA…</span>
   <button id="fsBtn" title="Pantalla completa">Pantalla completa</button>
 </header>
@@ -83,6 +83,10 @@ button:disabled{opacity:.45;cursor:default}
         <option value="caos">Caos total</option>
       </select>
     </label>
+    <label>Voz del narrador
+      <div class="row"><select id="voiceSel" style="flex:1"></select><button id="voiceTest" type="button">Probar</button></div>
+      <small id="voiceNote"></small>
+    </label>
     <p class="err" id="setupErr"></p>
     <button class="go huge" id="startBtn">Empezar los juegos</button>
     <button id="clearBtn">Vaciar lista</button>
@@ -109,9 +113,15 @@ button:disabled{opacity:.45;cursor:default}
 .log .art *{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
 @media (prefers-reduced-motion:reduce){.art *{stroke-dasharray:none!important;stroke-dashoffset:0!important}}
 .log div.kill{border-color:#7a2a17}
+.log div.cap{border-color:#8a6a24}
 .now{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,56px);font-size:clamp(26px,3vw,60px);line-height:1.25;font-weight:600;min-height:3.8em;display:flex;align-items:center;gap:clamp(16px,2.5vw,48px);animation:rise .45s ease}
 @media(max-width:600px){.now{flex-direction:column;align-items:flex-start}}
 .now.kill{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire),0 20px 60px -20px rgba(255,90,44,.45)}
+/* intervención del Capitolio: dorado, con aviso */
+.now.cap{background:linear-gradient(135deg,#2a2112,var(--bg2) 60%);border-color:var(--gold)}
+.now.cap.kill{box-shadow:0 0 0 1px var(--gold),0 20px 60px -20px rgba(255,194,75,.4)}
+.now.cap .art{stroke:var(--gold)}
+.now .cap-tag{font-size:.42em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .now.wait{color:var(--mut);font-weight:400}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .cannon{text-align:center}
@@ -121,6 +131,31 @@ button:disabled{opacity:.45;cursor:default}
 .strip{display:flex;flex-wrap:wrap;gap:10px}
 .strip .av{width:clamp(36px,3vw,58px);height:clamp(36px,3vw,58px);font-size:clamp(13px,1vw,20px);position:relative}
 .strip .av.dead{filter:grayscale(1) brightness(.45)}
+.av .dn{position:absolute;right:-6px;bottom:-6px;font:800 .62em/1.5 Inter,sans-serif;font-style:normal;min-width:1.6em;padding:0 .3em;border-radius:99px;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:center}
+/* diálogos dentro del suceso actual */
+.now .txt{display:grid;gap:.6em}
+.dlg{display:grid;gap:.45em;font-size:.6em;font-weight:400;line-height:1.35}
+.dlg p{margin:0;display:flex;align-items:center;gap:.6em;animation:rise .5s ease both}
+.dlg b{color:var(--gold);font-weight:600}
+.dlg .av{width:2.2em;height:2.2em;font-size:.75em}
+/* introducción del año */
+.intro{max-width:62ch;padding:clamp(8px,2vw,40px) 0;animation:rise .6s ease both}
+.intro small{color:var(--gold);font-size:clamp(16px,1.3vw,26px);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.intro h2{font-size:clamp(40px,5vw,100px);color:var(--fire);margin:.25em 0 .4em}
+.intro p{margin:0;font-size:clamp(20px,2vw,38px);line-height:1.45}
+.arena-desc{display:flex;align-items:center;gap:clamp(20px,3vw,56px);max-width:none}
+.arena-desc .art{width:clamp(120px,14vw,260px);stroke:var(--gold)}
+.arena-desc p{margin-top:.5em;max-width:56ch}
+@media(max-width:600px){.arena-desc{flex-direction:column;align-items:flex-start}}
+/* la cosecha: tributos agrupados por distrito */
+.reap h2{font-size:clamp(36px,4.5vw,90px);color:var(--fire);margin-bottom:.4em}
+.reap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:clamp(10px,1.2vw,20px)}
+.dist{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px;align-content:start;animation:rise .45s ease both}
+.dist.career{border-color:#5a4520}
+.dist small{color:var(--mut);font-size:clamp(14px,1vw,20px);font-weight:600;letter-spacing:.02em}
+.dist.career small{color:var(--gold)}
+.dist>span{display:flex;align-items:center;gap:10px;font-size:clamp(18px,1.4vw,28px)}
+.dist b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .strip .av.dead::after{content:"";position:absolute;inset:18%;background:linear-gradient(45deg,transparent 45%,var(--fire) 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,var(--fire) 45% 55%,transparent 55%)}
 .ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .ctrl .hint{color:var(--mut);font-size:.85em;margin-left:auto}
@@ -167,7 +202,25 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const av = (n, cls = '') => `<span class="av ${cls}" style="background:hsl(${hue(n)} 75% 62%)" title="${esc(n)}">${esc(initials(n))}</span>`;
+const av = (n, cls = '', dist = 0) => `<span class="av ${cls}" style="background:hsl(${hue(n)} 75% 62%)" title="${esc(n)}${dist ? ' · Distrito ' + dist : ''}">${esc(initials(n))}${dist ? `<i class="dn">${dist}</i>` : ''}</span>`;
+
+/* los 12 distritos: oficio y lo que eso significa en la arena */
+const DISTRICTS = {
+  1: ['Lujo', 'profesional: entrenado desde pequeño con espadas y cuchillos, arrogante, atrae a muchos patrocinadores'],
+  2: ['Cantería', 'profesional: el más fuerte, lanzas y espadas, brutal cuerpo a cuerpo, se cree invencible'],
+  3: ['Tecnología', 'ingenioso con trampas, cables y explosivos; flojo cuerpo a cuerpo'],
+  4: ['Pesca', 'profesional: tridentes y redes, nada como nadie, sabe hacer anzuelos'],
+  5: ['Energía', 'astuto y sigiloso, evita las peleas, roba sin ser visto, entiende de venenos'],
+  6: ['Transporte', 'rápido y resistente corriendo, se orienta bien; torpe con las armas'],
+  7: ['Madera', 'maneja el hacha y trepa árboles; fuerte y paciente'],
+  8: ['Textil', 'camuflaje, redes y refugios; sabe coser heridas'],
+  9: ['Grano', 'usa la hoz, aguanta el hambre, sabe recolectar'],
+  10: ['Ganadería', 'se entiende con los animales, cuchillos de carnicero, mucho aguante'],
+  11: ['Agricultura', 'conoce las plantas comestibles y las venenosas, trepa y se mueve sin ser visto'],
+  12: ['Minería', 'pobre y subestimado; caza con arco, resiste el hambre y el frío']
+};
+const CAREER = new Set([1, 2, 4]);
+const tag = (g, n) => `${n} (Distrito ${g.district[n]})`;
 
 /* ---------- estado ---------- */
 let names = [];
@@ -196,7 +249,7 @@ if (window.claude && claude.use) {
 
 /* ---------- voz, cañón y modo automático ---------- */
 let tts = null;
-if (window.claude && claude.use) claude.use('tts').then(t => { tts = t; }).catch(() => {});
+if (window.claude && claude.use) claude.use('tts').then(t => { tts = t; fillVoices(); }).catch(() => {});
 const opts = { voice: true, boom: true, auto: false, music: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem('arena-opts') || '{}')); } catch (e) {}
 function syncOpts() {
@@ -298,15 +351,36 @@ function stopVoice() {
   try { tts && tts.stop(); } catch (e) {}
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
 }
-/* devuelve true si ha hablado de verdad */
-function say(text) {
-  if (!opts.voice) return Promise.resolve(false);
-  if (tts) return tts.speak(text, { language: 'es' }).then(() => true, e => { if (e && e.code === 'not_granted') tts = null; return false; });
+/* voz del narrador, elegida en la preparación: voces de Claude en claude.ai, voces en español del navegador fuera */
+const CLAUDE_VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
+const esVoices = () => { try { return speechSynthesis.getVoices().filter(x => /^es/i.test(x.lang)); } catch (e) { return []; } };
+function fillVoices() {
+  const sel = $('voiceSel');
+  const list = tts ? CLAUDE_VOICES.map(v => [v, v[0].toUpperCase() + v.slice(1)])
+    : esVoices().map(v => [v.name, `${v.name.replace(/^Microsoft |Google /, '').replace(/ - .*$/, '')} (${v.lang})`]);
+  sel.innerHTML = list.length ? list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('') : '<option value="">La voz del sistema</option>';
+  if (list.some(([v]) => v === opts.narrator)) sel.value = opts.narrator;
+  else if (!tts) { const es = esVoices().find(x => /^es(-|_)ES/i.test(x.lang)); if (es) sel.value = es.name; }
+  $('voiceNote').textContent = tts ? 'Voces de Claude. Los personajes de los diálogos hablan con las otras.' : list.length ? 'Voces en español de este navegador.' : 'Este navegador no tiene voces en español instaladas.';
+}
+$('voiceSel').onchange = () => { opts.narrator = $('voiceSel').value; syncOpts(); };
+$('voiceTest').onclick = () => { audio(); opts.narrator = $('voiceSel').value; stopVoice(); say('Bienvenidos a los Juegos del Hambre. Y que la suerte esté siempre de vuestra parte.', [], true); };
+try { speechSynthesis.onvoiceschanged = () => { if (!tts) fillVoices(); }; } catch (e) {}
+/* devuelve true si ha hablado de verdad; el narrador con la voz elegida y cada personaje con otra */
+function say(text, dialogo = [], force = false) {
+  if (!opts.voice && !force) return Promise.resolve(false);
+  if (tts) {
+    const narr = CLAUDE_VOICES.includes(opts.narrator) ? opts.narrator : 'buttery', others = CLAUDE_VOICES.filter(v => v !== narr);
+    /* el narrador presenta a quien habla y después habla el personaje con su propia voz */
+    const lines = [{ text, voice: narr }, ...dialogo.flatMap(l => [{ text: `${l.quien} dice:`, voice: narr }, { text: l.dice, voice: others[hue(l.quien) % others.length] }])];
+    return tts.speak(lines, { language: 'es' }).then(() => true, e => { if (e && e.code === 'not_granted') { tts = null; fillVoices(); } return false; });
+  }
+  if (dialogo.length) text += ' ' + dialogo.map(l => `${l.quien} dice: ${l.dice}`).join(' ');
   if (window.speechSynthesis) return new Promise(res => {
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES';
-      const v = speechSynthesis.getVoices().find(x => /^es(-|_)ES/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^es/i.test(x.lang));
-      if (v) u.voice = v;
+      const vs = esVoices(), v = vs.find(x => x.name === opts.narrator) || vs.find(x => /^es(-|_)ES/i.test(x.lang)) || vs[0];
+      if (v) { u.voice = v; u.lang = v.lang; }
       u.onend = () => res(true); u.onerror = () => res(false); speechSynthesis.speak(u);
     } catch (e) { res(false); }
   });
@@ -314,10 +388,13 @@ function say(text) {
 }
 function announce(g) {
   const tok = ++annTok, day = g.ready[g.d];
-  let text = '', kills = 0;
-  if (g.phase === 'win') text = `${g.winner} gana la arena.`;
+  let text = '', kills = 0, dialogo = [];
+  if (g.phase === 'intro') text = g.intro ? g.intro.texto : '';
+  else if (g.phase === 'arena') text = g.intro.arena;
+  else if (g.phase === 'reaping') text = 'Que empiecen los juegos del hambre.';
+  else if (g.phase === 'win') text = `${g.winner} gana la arena.`;
   else if (g.phase === 'cannon') { const v = g.plan[g.d].victims; kills = v.length; text = v.length ? `Caídos del día ${g.d + 1}: ${v.join(', ')}.` : 'Hoy no ha caído nadie.'; }
-  else if (day && g.e >= 0) { const ev = day.eventos[g.e]; text = ev.texto; kills = ev.caidos.length; if (g.e === 0) text = `Día ${g.d + 1}. ${day.titulo}. ${text}`; }
+  else if (day && g.e >= 0) { const ev = day.eventos[g.e]; text = ev.texto; dialogo = ev.dialogo || []; kills = ev.caidos.length; if (g.e === 0) text = `Día ${g.d + 1}. ${day.titulo}. ${text}`; }
   stopVoice();
   if (g.phase === 'win') { if (!finale) startFinale(); } else stopFinale();
   if (!text) return;
@@ -326,14 +403,16 @@ function announce(g) {
   setTimeout(() => {
     if (tok !== annTok || game !== g) return;
     /* el resumen del día y el ganador se muestran pero no se leen */
-    (g.phase === 'events' ? say(text) : Promise.resolve(false)).then(spoken => {
+    (['events', 'intro', 'arena'].includes(g.phase) ? say(text, dialogo) : Promise.resolve(false)).then(spoken => {
       if (tok !== annTok || game !== g || !opts.auto || g.phase === 'win') return;
-      const ms = spoken ? 1500 : Math.max(3500, text.split(/\s+/).length * 380);
+      const words = text.split(/\s+/).length + dialogo.reduce((s, l) => s + l.dice.split(/\s+/).length, 0);
+      const ms = g.phase === 'reaping' ? 9000 : spoken ? 1500 : Math.max(3500, words * 380);
       setTimeout(() => { if (tok === annTok && game === g && opts.auto) next(); }, ms);
     });
   }, wait);
 }
 syncOpts();
+fillVoices();
 
 /* ---------- preparación ---------- */
 function renderSetup() {
@@ -382,32 +461,114 @@ function planGame(list, days) {
 
 /* ---------- generación de un día ---------- */
 const TONES = { humor: 'humorístico y con situaciones absurdas', epico: 'épico y dramático, como un tráiler', caos: 'caótico, surrealista y muy imprevisible' };
+/* introducción: edición de los juegos, arena del año y, cada 25 ediciones, un Vasallaje con regla especial */
+const ARENAS = [
+  ['un bosque inmenso con un lago en el centro', 'Un bosque de pinos altísimos rodea un lago de agua oscura. La Cornucopia brilla en una pradera junto a la orilla, a la vista de todos. Hay agua de sobra y caza pequeña, pero los árboles son tan densos que nadie ve a quien se acerca, y de noche hace un frío que corta.'],
+  ['un desierto de dunas y ruinas antiguas', 'Dunas rojizas hasta donde alcanza la vista, salpicadas de columnas de piedra de una ciudad olvidada. La Cornucopia descansa en una plaza en ruinas, el único lugar con sombra. No hay agua a la vista: quien la encuentre primero tendrá ventaja. De día abrasa; de noche, hiela.'],
+  ['una isla tropical rodeada de un mar que nadie ha cruzado', 'Una isla de playas blancas y selva espesa, rodeada de un mar que se pierde en el horizonte. La Cornucopia está en un banco de arena que la marea cubre y descubre. Hay fruta y pesca, pero el agua dulce escasea y la selva esconde ruidos que no son de ningún animal conocido.'],
+  ['una ciudad abandonada y medio inundada', 'Una ciudad fantasma de calles medio inundadas y edificios que crujen con el viento. La Cornucopia está en el centro de una gran plaza. Los tejados ofrecen escondites y buenas vistas, pero el agua de las calles no se puede beber y nadie sabe qué espera en los sótanos.'],
+  ['un glaciar lleno de cuevas de hielo', 'Un glaciar azul y blanco, cortado por grietas profundas y cuevas de hielo que brillan por dentro. La Cornucopia se alza sobre una plataforma helada en el centro. Hay agua de sobra, aunque congelada, y casi nada que comer: el frío será un enemigo más, y no descansa nunca.'],
+  ['un pantano cubierto de niebla', 'Un pantano de aguas verdes y árboles retorcidos, bajo una niebla que nunca termina de irse. La Cornucopia asoma sobre un islote de barro. El terreno engaña: lo que parece suelo firme puede tragarse a cualquiera, y algo se mueve bajo el agua.'],
+  ['unas montañas con desfiladeros y minas abandonadas', 'Montañas escarpadas unidas por puentes de cuerda, con entradas a minas abandonadas por todas partes. La Cornucopia está en un valle estrecho entre dos picos. Las minas dan refugio, pero el eco delata cada paso y las rocas no siempre aguantan el peso de nadie.']
+];
+const QUELLS = ['la arena cambia por completo cada noche', 'no hay Cornucopia: cada tributo empieza con un único objeto al azar',
+  'los tributos de un mismo distrito deben permanecer juntos el primer día'];
+/* intervenciones del Capitolio: amenaza (intro), cómo cae alguien (kill) y cómo se salva alguien (save) */
+const CAPITOL = [
+  { nombre: 'Mutos lobo', tipo: 'muto', intro: 'Al caer la noche, unos lobos enormes de pelaje erizado y ojos inquietantemente humanos salen del bosque. Son mutos del Capitolio: cazan en manada y no se cansan nunca.',
+    kill: 'La manada de mutos rodea a {A} antes de que llegue a los árboles; sus aullidos se oyen en toda la arena.', save: ['{A} trepa a lo más alto de un árbol y pasa la noche viendo cómo los mutos dan vueltas abajo, gruñendo.', '{A} enciende una antorcha y la agita delante de la manada; los mutos dudan lo justo para que pueda huir.'] },
+  { nombre: 'Rastrevíspulas', tipo: 'muto', intro: 'Un zumbido metálico llena el aire: alguien ha despertado un nido de rastrevíspulas, avispas creadas por el Capitolio cuya picadura provoca alucinaciones terribles.',
+    kill: '{A} recibe varias picaduras de rastrevíspula, se pierde entre alucinaciones y camina sin rumbo hasta un claro del que ya no sale.', save: ['{A} se lanza al río y aguanta la respiración bajo el agua hasta que el enjambre se cansa y se aleja.', '{A} reconoce el zumbido a tiempo y se aleja en silencio antes de que el nido despierte del todo.'] },
+  { nombre: 'Monos mutantes', tipo: 'muto', intro: 'Una horda de monos de colmillos largos baja de las copas de los árboles, más rápidos y furiosos que cualquier animal natural. Atacan a todo lo que se mueva.',
+    kill: 'Los monos acorralan a {A} contra la orilla; son demasiados y no hay hacia dónde correr.', save: ['{A} lanza su comida lejos y aprovecha que los monos se pelean por ella para escapar.', '{A} se mete en una cueva tan estrecha que los monos no caben, y espera allí a que se cansen.'] },
+  { nombre: 'Muro de fuego', tipo: 'fuego', intro: 'Los Vigilantes se aburren: un muro de fuego de varios metros avanza por la arena, empujando a los tributos hacia el centro. El aire huele a humo y a resina quemada.',
+    kill: '{A} se queda sin salida entre las llamas y una pared de roca, y el humo hace el resto.', save: ['{A} corre colina abajo y se tira al lago justo cuando las llamas le alcanzan la mochila.', '{A} cava un hoyo junto a una roca, se cubre de tierra y deja que el fuego pase por encima.'] },
+  { nombre: 'Niebla ácida', tipo: 'niebla', intro: 'Una niebla espesa y brillante baja de las colinas sin hacer ruido. Donde toca la piel deja ampollas, y avanza como si supiera adónde va.',
+    kill: '{A} se desorienta dentro de la niebla ácida, da vueltas en círculo y ya no encuentra la salida.', save: ['{A} se cubre con barro, contiene la respiración y corre hacia el agua, donde la niebla no se atreve a entrar.', '{A} sube a la rama más alta de un árbol y ve cómo la niebla pasa por debajo, a un palmo de sus pies.'] },
+  { nombre: 'Inundación', tipo: 'agua', intro: 'Se oye un estruendo lejano: el Capitolio ha abierto las compuertas y el agua empieza a subir por toda la parte baja de la arena.',
+    kill: '{A} vuelve a por sus provisiones y la corriente le arrastra antes de que pueda agarrarse a nada.', save: ['{A} se sujeta a un tronco a la deriva y flota hasta un terreno alto, con la ropa empapada pero con vida.', '{A} trepa a lo alto de la Cornucopia y aguanta allí hasta que el agua deja de subir.'] },
+  { nombre: 'Terremoto', tipo: 'caida', intro: 'El suelo de la arena tiembla y se abre en grietas enormes: los Vigilantes están remodelando el terreno con los tributos todavía dentro.',
+    kill: 'Una grieta se abre bajo los pies de {A}, que intenta saltar al otro lado y no llega.', save: ['{A} salta de roca en roca mientras el suelo se hunde a cada paso, y llega a terreno firme por un pelo.', '{A} se tumba en el suelo y se agarra a unas raíces mientras la tierra se mueve a su alrededor.'] },
+  { nombre: 'Tormenta de rayos', tipo: 'rayo', intro: 'El cielo se oscurece de golpe. Cada hora en punto, un rayo cae sobre el mismo árbol gigante: la arena funciona como un reloj, y alguien tiene que descubrirlo.',
+    kill: '{A} se refugia de la lluvia bajo el árbol gigante justo a la hora en punto.', save: ['{A} cuenta los rayos, descubre el patrón del reloj y se aleja del árbol con un minuto de margen.', '{A} se tumba en un hueco del terreno, lejos de cualquier árbol, y espera a que pase la tormenta.'] },
+  { nombre: 'El banquete', tipo: 'patrocinador', intro: 'Trompetas en el cielo: el Capitolio anuncia un banquete en la Cornucopia, con una mochila para cada tributo con lo que más necesita. Es una invitación… y una trampa.',
+    kill: '{A} corre hacia la Cornucopia a por su mochila y alguien le estaba esperando escondido dentro.', save: ['{A} agarra su mochila en plena carrera y desaparece entre los árboles antes de que nadie reaccione.', '{A} no se acerca: desde lejos ve la trampa y decide que su mochila puede esperar.'] }
+];
+function setupCapitol(g) {
+  const pool = shuffle(CAPITOL);
+  g.plan.forEach((p, i) => { if (i > 0 && pool.length && Math.random() < 0.65) p.capitol = pool.pop(); });
+}
+function setupIntro(g) {
+  g.edicion = 10 + Math.floor(Math.random() * 90);
+  [g.arena, g.arenaLocal] = pick(ARENAS);
+  g.vasallaje = g.edicion % 25 === 0 ? pick(QUELLS) : '';
+}
+function localIntro(g) {
+  return { titulo: 'Que la suerte esté siempre de vuestra parte', texto: `Han pasado ${g.edicion} años desde la rebelión de los distritos, y el Capitolio sigue cobrándose el precio cada verano. ` +
+    `Este año, ${names.length} tributos entrarán en ${g.arena}.` + (g.vasallaje ? ` Además, es un Vasallaje de los Veinticinco: ${g.vasallaje}.` : '') + ' Solo uno saldrá con vida.', arena: g.arenaLocal };
+}
+async function genIntro(g) {
+  if (sample) {
+    try {
+      const r = await sample(`Eres el narrador de los Juegos del Hambre en Panem, en un juego de ficción entre amigos. Escribe en español de España la introducción que se lee antes de la cosecha.
+Datos: son los ${g.edicion}.º Juegos del Hambre, ${g.edicion} años después de la rebelión de los distritos. Participan ${names.length} tributos. La arena de este año: ${g.arena}.${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
+Tono: ${TONES[g.tone]}.
+- "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. No nombres a ningún tributo.
+- "arena": 4 o 5 frases (máximo 90 palabras) que describan la arena por dentro: cómo es el terreno, dónde está la Cornucopia, el clima, qué recursos hay (agua, comida, refugio) y qué parece peligroso. Que sea vívida y concreta, porque toda la historia ocurrirá allí.
+Nada de gore.
+Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","texto":"...","arena":"..."}`, { modelTier: 'default' });
+      const j = parseJSON(r.text);
+      if (j && j.texto) return { titulo: String(j.titulo || ''), texto: String(j.texto), arena: String(j.arena || g.arenaLocal) };
+    } catch (e) {}
+  }
+  return localIntro(g);
+}
 function buildPrompt(g, i) {
   const p = g.plan[i], last = i === g.plan.length - 1;
   return `Eres el narrador de un juego de supervivencia ficticio entre amigos, estilo "simulador de arena". Escribe en español de España, en presente.
-Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}.
-Vivos al empezar el día: ${p.alive.join(', ')}.
+Son los ${g.edicion}.º Juegos del Hambre. Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}.
+La arena de este año: ${g.intro ? g.intro.arena : g.arena}${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
+Usa los lugares de la arena en la historia.
+Vivos al empezar el día: ${p.alive.map(n => tag(g, n)).join(', ')}.
 Deben caer HOY exactamente: ${p.victims.length ? p.victims.join(', ') : 'NADIE (hoy no muere nadie)'}. El resto sobrevive el día.
-${g.summary ? 'Lo ocurrido hasta ahora: ' + g.summary : 'Es el comienzo: arranca con la llegada a la arena y la carrera por las provisiones.'}
+${g.summary ? 'Lo ocurrido hasta ahora: ' + g.summary : 'Es el comienzo: arranca con la llegada a la arena y la carrera por las provisiones de la Cornucopia.'}
 ${last ? `Es el ÚLTIMO día: al terminar solo queda ${g.winner}. El último evento es su victoria.` : ''}
-Reglas:
-- Entre ${Math.min(4, p.alive.length)} y ${Math.min(9, p.alive.length + 3)} eventos. Cada uno 1-2 frases, máximo 35 palabras, con los nombres exactos.
-- Mezcla alianzas, traiciones, trampas, robos de provisiones y momentos cómicos. Usa a la mayoría de los vivos.
-- Cada caído muere en un evento propio; el responsable puede ser otro participante vivo o la propia arena. Nadie aparece después de caer.
+Distritos presentes y lo que sabe hacer su gente:
+${[...new Set(p.alive.map(n => g.district[n]))].sort((a, b) => a - b).map(d => `- Distrito ${d} (${DISTRICTS[d][0]}): ${DISTRICTS[d][1]}`).join('\n')}
+Cómo influye el distrito (para bien o para mal):
+- Cada tributo sobrevive, ataca, cae o hace el ridículo usando las armas y habilidades de su distrito.
+- Los profesionales (Distritos 1, 2 y 4) se alían al principio y se quedan la Cornucopia, pero se traicionan entre ellos cuando quedan pocos.
+- Los del mismo distrito tienden a protegerse… o protagonizan la traición más dolorosa.
+- Los distritos ricos reciben más regalos de patrocinadores; los pobres (10, 11, 12) se las apañan solos y nadie los ve venir.
+- Menciona el distrito de vez en cuando ("el tributo del 7", "la alianza de los profesionales").
+${p.capitol ? `HOY EL CAPITOLIO INTERVIENE: ${p.capitol.nombre}. ${p.capitol.intro}
+- Dedícale 2 o 3 eventos seguidos marcados con "capitolio": true. El primero describe bien la amenaza (aspecto, sonido, cómo ataca, cómo reaccionan los tributos); los siguientes cuentan quién cae por ella y quién sobrevive y cómo, gracias a su ingenio o a las habilidades de su distrito.
+- Solo pueden caer por esto tributos de la lista de los que deben caer hoy.
+` : `- Hoy el Capitolio no prepara nada especial, pero los Vigilantes pueden soltar algún muto suelto o activar una trampa de la arena si viene bien a la historia.
+`}Reglas:
+- Entre ${Math.min(4, p.alive.length)} y ${Math.min(9, p.alive.length + 3)} eventos. Cada uno 1-3 frases, máximo 45 palabras, con los nombres exactos.
+- Mezcla alianzas, traiciones, trampas, mutos, robos de provisiones y momentos cómicos. Usa a la mayoría de los vivos.
+- Cada caído cae en un evento propio, contado con detalle: qué ocurre, qué intenta hacer y por qué no lo consigue (otro tributo, un muto, una trampa o la propia arena). Nunca escribas solo que alguien "cae" o "muere" sin contar cómo. Igual con las huidas: si alguien se salva por poco, cuenta cómo.
+- Nadie aparece después de caer.
 - Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.
 - No inventes participantes.
 - Cada evento lleva un "tipo" para ilustrarlo, uno de: ${Object.keys(ART).join(', ')}. Usa "arena" si no encaja ninguno.
+- De vez en cuando (en 1 de cada 3 o 4 eventos) añade un "dialogo" breve entre los implicados: 2 o 3 intervenciones de máximo 15 palabras cada una, que muestren su personalidad y su distrito (pactos, amenazas, bromas, despedidas). Solo hablan tributos vivos en ese momento. En los demás eventos omite "dialogo".
 Devuelve SOLO JSON, sin texto alrededor:
-{"titulo":"frase corta que resuma el día","eventos":[{"texto":"...","caidos":["Nombre"],"tipo":"trampa"}],"resumen":"2-3 frases con lo importante para recordar mañana"}`;
+{"titulo":"frase corta que resuma el día","eventos":[{"texto":"...","caidos":["Nombre"],"tipo":"muto","capitolio":true},{"texto":"...","caidos":[],"tipo":"alianza","dialogo":[{"quien":"Nombre","dice":"..."},{"quien":"Otro","dice":"..."}]}],"resumen":"2-3 frases con lo importante para recordar mañana"}`;
 }
 function parseJSON(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b + 1)); }
 function fixDay(data, p) {
   const ev = (Array.isArray(data.eventos) ? data.eventos : []).filter(e => e && e.texto).map(e => ({
     texto: String(e.texto), caidos: (Array.isArray(e.caidos) ? e.caidos : []).filter(n => p.victims.includes(n)),
-    tipo: ART[e.tipo] && e.tipo !== 'arena' ? e.tipo : undefined
+    tipo: ART[e.tipo] && e.tipo !== 'arena' ? e.tipo : undefined, capitolio: !!e.capitolio,
+    dialogo: (Array.isArray(e.dialogo) ? e.dialogo : []).filter(l => l && p.alive.includes(l.quien) && l.dice)
+      .slice(0, 4).map(l => ({ quien: l.quien, dice: String(l.dice).slice(0, 200) }))
   }));
+  const gone = new Set();
+  for (const e of ev) { e.dialogo = e.dialogo.filter(l => !gone.has(l.quien)); e.caidos.forEach(c => gone.add(c)); }
   const covered = new Set(ev.flatMap(e => e.caidos));
-  for (const v of p.victims) if (!covered.has(v)) ev.push({ texto: `Suena un cañonazo: ${v} no ha superado el día.`, caidos: [v] });
+  for (const v of p.victims) if (!covered.has(v)) ev.push({ texto: `${v} se separa del grupo para buscar agua y se encuentra de frente con algo que el Capitolio había soltado en esa zona. Al poco, suena un cañonazo.`, caidos: [v] });
   return { titulo: String(data.titulo || ''), eventos: ev, resumen: String(data.resumen || '') };
 }
 
@@ -427,15 +588,18 @@ const ART = {
   descanso: '<path class="a" d="M92 14a17 17 0 1 0 14 28 15 15 0 0 1-14-28z"/><path d="M40 102V68"/><circle cx="40" cy="48" r="22"/><path d="M66 70h11l-11 11h11M80 52h8l-8 8h8"/><path d="M8 102h104"/>',
   fuego: '<path d="M26 102l68-18M26 84l68 18"/><path class="a" d="M60 86c-16-6-18-24-6-38 0 10 6 12 8 6 4-10 0-20-6-28 18 6 26 28 18 46-2 8-8 12-14 14z"/><path class="a" d="M60 80c-6-4-6-12 0-18 4 6 6 12 0 18z"/><path class="a" d="M84 30v5M38 38v5"/>',
   victoria: '<path d="M54 102C30 94 20 68 28 40M66 102c24-8 34-34 26-62"/><ellipse cx="22" cy="48" rx="5" ry="11" transform="rotate(-20 22 48)"/><ellipse cx="18" cy="68" rx="5" ry="11" transform="rotate(-55 18 68)"/><ellipse cx="28" cy="86" rx="5" ry="11" transform="rotate(-75 28 86)"/><ellipse cx="98" cy="48" rx="5" ry="11" transform="rotate(20 98 48)"/><ellipse cx="102" cy="68" rx="5" ry="11" transform="rotate(55 102 68)"/><ellipse cx="92" cy="86" rx="5" ry="11" transform="rotate(75 92 86)"/><path class="a" d="M60 38l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z"/>',
+  muto: '<path d="M26 22l20 26h28l20-26 4 40c0 24-18 44-38 44S22 86 22 62z"/><path class="a" d="M38 60l12 5M82 60l-12 5"/><path d="M50 80h20l-10 10z"/><path d="M50 96l3 9 4-8M70 96l-3 9-4-8"/><path d="M30 34l10 12M90 34L80 46"/>',
+  rayo: '<path d="M28 58c-12 0-18-16-6-22 0-14 18-20 28-10 6-12 30-10 32 6 14 0 18 24 0 26z"/><path class="a" d="M62 62l-12 24h14l-10 26 28-36H66l10-14z"/><path d="M30 72l-6 12M96 72l-6 12M40 88l-4 8"/>',
   arena: '<path d="M14 30c26 4 50 6 74 6M14 30c16 30 42 56 74 58"/><ellipse cx="88" cy="62" rx="13" ry="26"/><path d="M40 36c6 14 10 28 8 42M62 36c6 16 8 32 4 48"/><circle class="a" cx="106" cy="98" r="6"/><rect class="a" x="80" y="94" width="14" height="12" rx="2"/>'
 };
 /* si la IA no da tipo (o no hay IA), se deduce del texto; el orden importa */
 const TIPO_RE = [
   ['victoria', /victoria|último en pie|vencedor|corona/i], ['patrocinador', /patrocinador|paracaídas|regalo del cielo/i],
-  ['trampa', /trampa|cepo|lazo|red\b/i], ['emboscada', /emboscada|acecha|\bsorprende\b|escondid|agazapad/i],
-  ['duelo', /duelo|lucha|pelea|combate|espada|enfrenta|lanza|flecha|arco/i], ['niebla', /niebla|bruma/i],
+  ['muto', /muto|lobo|víspula|enjambre|monos|bestia|criatura/i], ['rayo', /rayo|tormenta|relámpago/i],
+  ['trampa', /trampa|cepo|lazo|red\b/i], ['emboscada', /emboscada|acecha|traiciona|rompe la promesa|camufla|\bsorprende\b|escondid|agazapad/i],
+  ['duelo', /duelo|lucha|pelea|combate|espada|enfrenta|lanza|flecha|arco|tridente|hacha|hoz|cuchillo/i], ['niebla', /niebla|bruma/i],
   ['caida', /barranco|precipicio|acantilado|resbala|cae por/i], ['fuego', /fuego|hoguera|incendio|llamas|quema/i],
-  ['robo', /roba|robo|hurta|birla|saquea/i], ['provisiones', /mochila|provisiones|comida|galletas|bocadillo|botiquín|suministro|fruta/i], ['agua', /río|agua|lago|pesca|nada|arroyo/i],
+  ['robo', /roba|robo|hurta|birla|saquea/i], ['provisiones', /mochila|provisiones|comida|galletas|bocadillo|botiquín|suministro|fruta|bayas|trigo|festín/i], ['agua', /río|agua|lago|pesca|nada|arroyo/i],
   ['refugio', /refugio|cabaña|tienda|cueva|construye/i], ['descanso', /duerme|dormid|sueño|descansa|vigila|noche/i],
   ['alianza', /alianza|alía|aliad|pacto|equipo|juntos/i]
 ];
@@ -445,15 +609,58 @@ function art(e) {
 }
 
 /* plantillas para cuando no hay IA */
-const T_LIVE = ['{A} encuentra una mochila con agua y galletas.', '{A} y {B} sellan una alianza con un apretón de manos muy serio.', '{A} intenta pescar con las manos durante una hora. Sin éxito.', '{A} se esconde en lo alto de un árbol y se queda dormido.', '{A} le roba las provisiones a {B} mientras duerme.', '{A} construye un refugio sorprendentemente cómodo.', '{A} y {B} discuten sobre quién vigila primero. Nadie vigila.', '{A} recibe un paquete de un patrocinador: un bocadillo de tortilla.'];
-const T_KILL = ['{B} sorprende a {A} en una emboscada junto al río.', '{A} pisa una trampa que había preparado {B}.', '{A} se aventura en la niebla y no vuelve.', '{B} gana a {A} en un duelo al amanecer.', '{A} cae por un barranco intentando coger fruta.'];
+const T_LIVE = ['{A} encuentra una mochila con agua y galletas.', '{A} y {B} sellan una alianza con un apretón de manos muy serio.', '{A} intenta pescar con las manos durante una hora. Sin éxito.', '{A} se esconde en lo alto de un árbol y el sueño le vence.', '{A} le roba las provisiones a {B} mientras duerme.', '{A} construye un refugio sorprendentemente cómodo.', '{A} y {B} discuten sobre quién vigila primero. Nadie vigila.', '{A} recibe un paquete de un patrocinador: un bocadillo de tortilla.'];
+const T_KILL = ['{B} llevaba desde el amanecer escondido junto al río; cuando {A} se agacha a beber, le sorprende en una emboscada sin escapatoria.', '{A} pisa una trampa que había preparado {B}: una red le eleva entre los árboles y, cuando por fin consigue cortarla, ya es tarde.', '{A} se adentra en la niebla siguiendo una voz que suena igual que la de su familia. Es un truco del Capitolio, y no vuelve.', '{B} y {A} se enfrentan en un duelo al amanecer; {A} lleva ventaja hasta que resbala en el barro en el peor momento.', '{A} trepa por un barranco para coger fruta, la roca cede bajo sus manos y no hay nada a lo que agarrarse.'];
+/* habilidad (vivos) y arma (cuando caen ante alguien) de cada distrito, para las plantillas sin IA */
+const D_LIVE = {
+  1: '{A}, del Distrito 1, presume de su cuchillo nuevo delante de todos.', 2: '{A}, del Distrito 2, practica lanzando lanzas contra un árbol. Acierta todas.',
+  3: '{A}, del Distrito 3, monta una trampa con cables sacados de la Cornucopia.', 4: '{A}, del Distrito 4, pesca la cena con un anzuelo improvisado en diez minutos.',
+  5: '{A}, del Distrito 5, roba un botiquín sin que nadie se entere.', 6: '{A}, del Distrito 6, recorre media arena corriendo para explorarla.',
+  7: '{A}, del Distrito 7, tala un árbol con su hacha y se hace un refugio.', 8: '{A}, del Distrito 8, se camufla con hojas y desaparece entre la maleza.',
+  9: '{A}, del Distrito 9, encuentra trigo salvaje y se da un festín.', 10: '{A}, del Distrito 10, intenta hacerse amigo de un ciervo. El ciervo no quiere.',
+  11: '{A}, del Distrito 11, reconoce unas bayas venenosas justo antes de comérselas.', 12: '{A}, del Distrito 12, caza un conejo con un arco improvisado.'
+};
+const D_WEAPON = { 1: 'con su cuchillo', 2: 'con su lanza', 3: 'con una trampa eléctrica', 4: 'con su tridente', 5: 'con un veneno', 6: 'tras una persecución agotadora',
+  7: 'con su hacha', 8: 'atrapándole en una red', 9: 'con su hoz', 10: 'con un cuchillo de carnicero', 11: 'con unas bayas venenosas', 12: 'con una flecha certera' };
+/* conversaciones para el modo sin IA: el primero lo dice {A}, el segundo {B} */
+const T_TALK = ['{A} y {B} comparten la hoguera en silencio… hasta que alguien habla.', '{A} y {B} se cruzan junto al río y bajan las armas un momento.', '{A} y {B} hacen guardia juntos durante la noche.'];
+const CHARLAS = [
+  ['¿Crees que saldremos de aquí?', 'Uno de los dos, seguro. El otro… ya veremos.'],
+  ['Si ganas, cuida de mi familia.', 'Si gano, no hará falta que me lo pidas.'],
+  ['¿Eso que suena es un cañonazo?', 'No. Es tu estómago.'],
+  ['Te cubro la espalda.', 'Eso es justo lo que me preocupa.'],
+  ['Mañana cada uno por su lado.', 'Lo sé. Que la suerte esté siempre de tu parte.'],
+  ['En mi distrito esto se arregla con una siesta.', 'En el mío también, pero aquí no despiertas.']
+];
 function localDay(g, i) {
-  const p = g.plan[i], ev = [], survivors = p.alive.filter(n => !p.victims.includes(n));
+  const p = g.plan[i], ev = [], survivors = p.alive.filter(n => !p.victims.includes(n)), D = n => g.district[n], used = (g.usedLive ||= new Set()), today = new Set();
   const fill = (t, a, b) => t.replaceAll('{A}', a).replaceAll('{B}', b || pick(survivors.filter(x => x !== a)) || 'la arena');
-  for (const n of shuffle(survivors).slice(0, Math.min(4, survivors.length))) ev.push({ texto: fill(pick(T_LIVE), n), caidos: [] });
-  for (const v of p.victims) ev.splice(Math.floor(Math.random() * (ev.length + 1)), 0, { texto: fill(pick(T_KILL), v), caidos: [v] });
-  if (i === g.plan.length - 1) ev.push({ texto: `${g.winner} es el último en pie. ¡Victoria!`, caidos: [] });
-  return { titulo: p.victims.length ? 'La arena se cobra su precio' : 'Un día de calma tensa', eventos: ev, resumen: '' };
+  for (const n of shuffle(survivors).slice(0, Math.min(4, survivors.length)))
+    { const own = !used.has(n) && !today.has(D(n)) && Math.random() < 0.6; if (own) { used.add(n); today.add(D(n)); } ev.push({ texto: fill(own ? D_LIVE[D(n)] : pick(T_LIVE), n), caidos: [] }); }
+  if (survivors.length >= 2 && Math.random() < 0.6) {
+    const [a, b] = shuffle(survivors), [la, lb] = pick(CHARLAS);
+    ev.splice(Math.floor(Math.random() * (ev.length + 1)), 0, { texto: fill(pick(T_TALK), a, b), caidos: [], dialogo: [{ quien: a, dice: la }, { quien: b, dice: lb }] });
+  }
+  /* intervención del Capitolio: amenaza, 1-2 caídos por ella y 1-2 que se salvan, todo seguido */
+  let rest = p.victims;
+  if (p.capitol) {
+    const c = p.capitol, dying = shuffle(p.victims).slice(0, Math.min(2, p.victims.length)), saved = shuffle(survivors).slice(0, Math.min(2, survivors.length));
+    rest = p.victims.filter(v => !dying.includes(v));
+    const block = [{ texto: c.intro, caidos: [], tipo: c.tipo, capitolio: true },
+      ...shuffle([...dying.map(v => ({ texto: c.kill.replaceAll('{A}', v), caidos: [v], tipo: c.tipo, capitolio: true })),
+                  ...saved.map((s, k) => ({ texto: c.save[k % c.save.length].replaceAll('{A}', s), caidos: [], tipo: c.tipo, capitolio: true }))])];
+    ev.splice(Math.floor(Math.random() * (ev.length + 1)), 0, ...block);
+  }
+  for (const v of rest) {
+    const b = pick(survivors), r = Math.random();
+    const texto = !b ? fill(pick(T_KILL), v)
+      : CAREER.has(D(v)) && CAREER.has(D(b)) && r < 0.6 ? `${b} traiciona a ${v} mientras duerme: la alianza de los profesionales se rompe.`
+      : D(v) === D(b) && r < 0.6 ? `${b} y ${v}, los dos del Distrito ${D(v)}, juraron protegerse. ${b} rompe la promesa.`
+      : r < 0.5 ? `${b}, del Distrito ${D(b)}, acaba con ${v} ${D_WEAPON[D(b)]}.` : fill(pick(T_KILL), v, b);
+    ev.splice(Math.floor(Math.random() * (ev.length + 1)), 0, { texto, caidos: [v] });
+  }
+  if (i === g.plan.length - 1) ev.push({ texto: `Solo queda ${g.winner} en pie. ¡Victoria para el Distrito ${D(g.winner)}!`, caidos: [] });
+  return { titulo: p.capitol ? p.capitol.nombre : p.victims.length ? 'La arena se cobra su precio' : 'Un día de calma tensa', eventos: ev, resumen: '' };
 }
 async function genDay(g, i) {
   if (sample) {
@@ -469,8 +676,8 @@ async function genDay(g, i) {
 }
 function ensure(g, i) {
   if (i >= g.plan.length || g.days[i]) return;
-  const prev = i > 0 ? g.days[i - 1] : Promise.resolve();
-  g.days[i] = prev.then(() => genDay(g, i)).then(d => (g.ready[i] = d));
+  const prev = i > 0 ? g.days[i - 1] : g.introP;
+  g.days[i] = prev.then(() => genDay(g, i)).then(d => { d.capitolio = g.plan[i].capitol ? g.plan[i].capitol.nombre : ''; return (g.ready[i] = d); });
 }
 
 /* ---------- partida ---------- */
@@ -480,10 +687,14 @@ $('startBtn').onclick = () => {
   $('setupErr').textContent = '';
   const sel = $('daysSel').value, days = sel === 'auto' ? autoDays(names.length) : +sel;
   const { plan, winner } = planGame(names, days);
-  game = { plan, winner, tone: $('toneSel').value, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'events', dead: new Set() };
-  ensure(game, 0);
+  /* cosecha: distrito al azar para cada tributo, nuevo en cada partida */
+  const district = Object.fromEntries(names.map(n => [n, 1 + Math.floor(Math.random() * 12)]));
+  const g = game = { plan, winner, district, tone: $('toneSel').value, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'intro', dead: new Set() };
+  setupIntro(g); setupCapitol(g);
+  g.introP = genIntro(g).then(intro => { g.intro = intro; if (game === g) render(); });
+  ensure(g, 0);
   $('vSetup').hidden = true; $('vPlay').hidden = false;
-  render(); game.days[0].then(() => { if (game && game.d === 0) next(); });
+  render();
 };
 $('quitBtn').onclick = () => { annTok++; stopVoice(); stopFinale(); game = null; $('vPlay').hidden = true; $('vSetup').hidden = false; renderSetup(); };
 
@@ -497,17 +708,28 @@ function deadUntil(g) {
 function render() {
   const g = game; if (!g) return;
   const day = g.ready[g.d], dead = deadUntil(g);
-  document.querySelector('.dayhead').hidden = g.phase === 'win';
+  document.querySelector('.dayhead').hidden = ['win', 'reaping', 'intro', 'arena'].includes(g.phase);
   $('dayNum').textContent = `Día ${g.d + 1}`;
   $('dayTitle').textContent = g.phase === 'win' ? '' : (day ? day.titulo : '');
-  $('strip').innerHTML = names.map(n => av(n, dead.has(n) ? 'dead' : '')).join('');
+  $('strip').innerHTML = names.map(n => av(n, dead.has(n) ? 'dead' : '', g.district[n])).join('');
   const log = $('log'), stage = $('stage');
   log.hidden = g.phase !== 'events';
-  if (g.phase === 'win') {
+  if (g.phase === 'intro') {
+    stage.innerHTML = g.intro
+      ? `<div class="intro"><small>Los ${g.edicion}.º Juegos del Hambre${g.vasallaje ? ' · Vasallaje de los Veinticinco' : ''}</small><h2>${esc(g.intro.titulo)}</h2><p>${esc(g.intro.texto)}</p></div>`
+      : '<div class="now wait">El Capitolio prepara los juegos…</div>';
+  } else if (g.phase === 'arena') {
+    stage.innerHTML = `<div class="intro arena-desc">${art({ tipo: 'arena' })}<div><small>La arena de este año</small><p>${esc(g.intro.arena)}</p></div></div>`;
+  } else if (g.phase === 'reaping') {
+    const by = {};
+    for (const n of names) (by[g.district[n]] ||= []).push(n);
+    stage.innerHTML = `<div class="reap"><h2>La cosecha</h2><div class="reap-grid">${Object.keys(by).sort((a, b) => a - b).map(d =>
+      `<div class="dist${CAREER.has(+d) ? ' career' : ''}"><small>Distrito ${d} · ${DISTRICTS[d][0]}</small>${by[d].map(n => `<span>${av(n)}<b title="${esc(n)}">${esc(n)}</b></span>`).join('')}</div>`).join('')}</div></div>`;
+  } else if (g.phase === 'win') {
     const fallen = g.plan.flatMap((p, i) => p.victims.map(n => ({ n, d: i + 1 })));
-    stage.innerHTML = `<div class="final"><div class="winner">${av(g.winner)}<div class="big">${esc(g.winner)}</div><p>Gana la arena tras ${g.plan.length} días. Que la suerte te acompañe en la revancha.</p></div>` +
-      `<div class="memo"><h2>En memoria de los caídos</h2><div class="memo-list">${fallen.map((f, i) =>
-        `<span>${av(f.n, 'dead')}<b title="${esc(f.n)}">${esc(f.n)}</b><small>Día ${f.d} · ${i + 1} de ${fallen.length}</small></span>`).join('')}</div></div></div>`;
+    stage.innerHTML = `<div class="final"><div class="winner">${av(g.winner)}<div class="big">${esc(g.winner)}</div><p>Del Distrito ${g.district[g.winner]}, gana la arena tras ${g.plan.length} días. Que la suerte te acompañe en la revancha.</p></div>` +
+      `<div class="memo"><h2>En memoria de los caídos</h2><div class="memo-list">${fallen.map(f =>
+        `<span>${av(f.n, 'dead')}<b title="${esc(f.n)}">${esc(f.n)}</b><small>Día ${f.d}</small></span>`).join('')}</div></div></div>`;
     timeMemo();
   } else if (g.phase === 'cannon') {
     const v = g.plan[g.d].victims;
@@ -518,19 +740,31 @@ function render() {
     stage.innerHTML = `<div class="now wait">${day ? 'Pulsa siguiente para empezar el día.' : 'La IA está escribiendo el día ' + (g.d + 1) + '…'}</div>`;
   } else {
     const ev = day.eventos;
-    log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}">${art(e)}<span>${esc(e.texto)}</span></div>`).join('');
+    log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}${e.capitolio ? ' cap' : ''}">${art(e)}<span>${esc(e.texto)}</span></div>`).join('');
     log.scrollTop = log.scrollHeight;
     const cur = ev[g.e];
-    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}">${art(cur)}<span>${esc(cur.texto)}</span></div>`;
+    const dlg = (cur.dialogo || []).map((l, i) =>
+      `<p style="animation-delay:${(0.5 + i * 0.8).toFixed(1)}s">${av(l.quien)}<span><b>${esc(l.quien)}:</b> «${esc(l.dice)}»</span></p>`).join('');
+    const cap = cur.capitolio && day.capitolio;
+    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}${cur.capitolio ? ' cap' : ''}">${art(cur)}<div class="txt">${cur.capitolio ? `<small class="cap-tag">El Capitolio interviene${cap ? ' · ' + esc(cap) : ''}</small>` : ''}<span>${esc(cur.texto)}</span>${dlg ? `<div class="dlg">${dlg}</div>` : ''}</div></div>`;
   }
-  $('prevBtn').disabled = g.phase === 'events' && g.d === 0 && g.e <= 0;
-  $('nextBtn').disabled = g.phase === 'win' || !day;
-  $('nextBtn').textContent = g.phase === 'cannon' ? (g.d === g.plan.length - 1 ? 'Ver ganador' : 'Siguiente día') : 'Siguiente';
-  const key = `${g.phase}|${g.d}|${g.e}|${day ? 1 : 0}`;
+  $('prevBtn').disabled = g.phase === 'intro';
+  /* solo se espera a la IA en la introducción (hasta que llega) y dentro de los días; la arena y la cosecha nunca esperan */
+  $('nextBtn').disabled = g.phase === 'win' || (g.phase === 'intro' ? !g.intro : (g.phase === 'events' || g.phase === 'cannon') && !day);
+  $('nextBtn').textContent = g.phase === 'intro' ? 'Ver la arena' : g.phase === 'arena' ? 'Ver la cosecha' : g.phase === 'reaping' ? 'Que empiecen los juegos' : g.phase === 'cannon' ? (g.d === g.plan.length - 1 ? 'Ver ganador' : 'Siguiente día') : 'Siguiente';
+  const key = `${g.phase}|${g.d}|${g.e}|${day ? 1 : 0}|${g.intro ? 1 : 0}`;
   if (key !== g.lastKey) { g.lastKey = key; announce(g); }
 }
 function next() {
   const g = game; if (!g) return;
+  if (g.phase === 'intro') { if (g.intro) { g.phase = 'arena'; render(); } return; }
+  if (g.phase === 'arena') { g.phase = 'reaping'; render(); return; }
+  if (g.phase === 'reaping') {
+    g.phase = 'events';
+    if (g.ready[0]) g.e = 0;
+    else g.days[0].then(() => { if (game === g && g.d === 0 && g.phase === 'events' && g.e < 0) { g.e = 0; render(); } });
+    ensure(g, 1); render(); return;
+  }
   const day = g.ready[g.d]; if (!day || g.phase === 'win') return;
   if (g.phase === 'events') {
     if (g.e < day.eventos.length - 1) g.e++;
@@ -549,10 +783,14 @@ function next() {
 }
 function prev() {
   const g = game; if (!g) return;
+  if (g.phase === 'intro') return;
+  if (g.phase === 'arena') { g.phase = 'intro'; render(); return; }
+  if (g.phase === 'reaping') { g.phase = 'arena'; render(); return; }
   if (g.phase === 'win') { g.phase = 'cannon'; if (g.d === g.plan.length - 1) { g.phase = 'events'; g.e = g.ready[g.d].eventos.length - 1; } }
   else if (g.phase === 'cannon') { g.phase = 'events'; g.e = g.ready[g.d].eventos.length - 1; }
   else if (g.e > 0) g.e--;
   else if (g.d > 0 && g.ready[g.d - 1]) { g.d--; g.phase = 'cannon'; }
+  else if (g.d === 0) { g.phase = 'reaping'; g.e = -1; }
   render();
 }
 $('nextBtn').onclick = () => { audio(); next(); }; $('prevBtn').onclick = () => { audio(); prev(); };
