@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Los septuagésimos sextos juegos del hambre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cartel de evento nocturno, épico pero con guiño de juego entre amigos
+   IDEA: el marcador de la arena — tablero de tributos y cañonazos por cada caído
+   PICTURE: el tablero de retratos (setup) y el suceso actual en grande (partida)
+   COLOUR and TYPE: noche ceniza, blanco hueso, fuego como acento; Anton + Inter
+   LAYOUT: una columna centrada, letra grande pensada para leerse desde el sofá */
+:root{color-scheme:dark;--bg:#121418;--bg2:#1b1e24;--ink:#f2efe9;--mut:#9aa0aa;--fire:#ff5a2c;--gold:#ffc24b;--line:#2c3038}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#2a1a14 0,var(--bg) 60%) fixed;color:var(--ink);font:clamp(16px,1.15vw,22px)/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:.6em 1.2em;background:var(--bg2);border:1px solid var(--line)}
+button.go{background:var(--fire);border-color:var(--fire);color:#160904;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1400px;margin:0 auto;padding:clamp(20px,3vw,56px) max(4vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:clamp(16px,2vw,32px)}
+.top h1{font-size:clamp(36px,4vw,72px)}
+.top h1 span{color:var(--fire)}
+.chip{margin-left:auto;font-size:.8em;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:.3em .9em}
+.chip.on{color:var(--gold);border-color:#5a4520}
+</style>
+<header class="wrap top" style="padding-bottom:0">
+  <h1>Los septuagésimos sextos <span>juegos del hambre</span></h1>
+  <span class="chip" id="aiChip">Conectando con la IA…</span>
+  <button id="fsBtn" title="Pantalla completa">Pantalla completa</button>
+</header>
+
+<!-- ============ PREPARACIÓN ============ -->
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(20px,3vw,48px);align-items:start}
+.board{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,28px);min-height:320px}
+.board h2{font-size:clamp(24px,2.2vw,40px);margin-bottom:.4em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.trib{display:flex;align-items:center;gap:10px;background:#0e1014;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.trib b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.trib button{min-height:36px;padding:0 .6em;background:none;border:0;color:var(--mut)}
+.av{flex:none;width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;font-size:.95em}
+.empty{color:var(--mut);padding:2em 0}
+.side{display:grid;gap:18px}
+.side label{display:grid;gap:6px;font-weight:600}
+.side small{color:var(--mut);font-weight:400}
+.side input,.side select{min-height:52px;font-size:max(16px,1em);padding:.4em .8em;border-radius:12px;border:1px solid var(--line);background:#0e1014}
+.row{display:flex;gap:10px}.row input{flex:1}
+.go.huge{font-size:1.3em;min-height:64px}
+.err{color:var(--fire);min-height:1.5em}
+@media(max-width:800px){.setup{grid-template-columns:1fr}}
+</style>
+<main id="vSetup" class="wrap setup">
+  <section class="board">
+    <h2>Tributos <span id="count" style="color:var(--mut)"></span></h2>
+    <div class="grid" id="roster"></div>
+    <p class="empty" id="emptyMsg">Todavía no hay nadie en la arena. Añade los nombres a la derecha.</p>
+  </section>
+  <aside class="side">
+    <label>Añadir participantes
+      <div class="row"><input id="nameIn" placeholder="Pepe, María, Luis…" autocomplete="off" maxlength="200"><button id="addBtn">Añadir</button></div>
+      <small>Puedes pegar varios separados por comas o saltos de línea.</small>
+    </label>
+    <label>Días
+      <select id="daysSel"></select>
+    </label>
+    <label>Tono
+      <select id="toneSel">
+        <option value="humor">Humor y situaciones absurdas</option>
+        <option value="epico">Épico y dramático</option>
+        <option value="caos">Caos total</option>
+      </select>
+    </label>
+    <p class="err" id="setupErr"></p>
+    <button class="go huge" id="startBtn">Empezar los juegos</button>
+    <button id="clearBtn">Vaciar lista</button>
+  </aside>
+</main>
+
+<!-- ============ PARTIDA ============ -->
+<style>
+.play{display:grid;gap:clamp(16px,2vw,32px)}
+.dayhead{display:flex;align-items:baseline;gap:.6em;flex-wrap:wrap}
+.dayhead .big{font-size:clamp(56px,8vw,150px);color:var(--fire)}
+.dayhead p{margin:0;font-size:clamp(18px,1.8vw,34px);color:var(--mut);font-style:italic}
+.log{display:grid;gap:.5em;font-size:clamp(18px,1.6vw,30px);color:var(--mut);max-height:28vh;overflow:auto}
+.log div{border-left:3px solid var(--line);padding-left:.7em}
+.log div.kill{border-color:#7a2a17}
+.now{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,56px);font-size:clamp(26px,3vw,60px);line-height:1.25;font-weight:600;min-height:3.8em;display:flex;align-items:center;animation:rise .45s ease}
+.now.kill{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire),0 20px 60px -20px rgba(255,90,44,.45)}
+.now.wait{color:var(--mut);font-weight:400}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.cannon{text-align:center}
+.cannon .big{font-size:clamp(40px,5vw,96px)}
+.fallen{display:flex;flex-wrap:wrap;justify-content:center;gap:16px;margin-top:20px}
+.fallen>span{display:flex;align-items:center;gap:10px;font-size:clamp(20px,2vw,40px)}
+.strip{display:flex;flex-wrap:wrap;gap:10px}
+.strip .av{width:clamp(36px,3vw,58px);height:clamp(36px,3vw,58px);font-size:clamp(13px,1vw,20px);position:relative}
+.strip .av.dead{filter:grayscale(1) brightness(.45)}
+.strip .av.dead::after{content:"";position:absolute;inset:18%;background:linear-gradient(45deg,transparent 45%,var(--fire) 45% 55%,transparent 55%),linear-gradient(-45deg,transparent 45%,var(--fire) 45% 55%,transparent 55%)}
+.ctrl{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.ctrl .hint{color:var(--mut);font-size:.85em;margin-left:auto}
+.winner{text-align:center;padding:clamp(20px,4vw,80px) 0}
+.winner .av{width:clamp(110px,12vw,220px);height:clamp(110px,12vw,220px);font-size:clamp(40px,5vw,90px);margin:0 auto 24px;box-shadow:0 0 0 6px var(--gold),0 0 80px rgba(255,194,75,.5)}
+.winner .big{font-size:clamp(52px,7vw,140px);color:var(--gold)}
+.winner p{font-size:clamp(20px,2vw,38px);color:var(--mut);max-width:40ch;margin:.6em auto 0}
+/* final: ganador a la izquierda, carrusel de caídos a la derecha */
+.final{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(20px,4vw,80px)}
+.memo{text-align:center;border-left:1px solid var(--line);padding:clamp(12px,2vw,32px) 0 clamp(12px,2vw,32px) clamp(20px,4vw,80px)}
+.memo h2{font-size:clamp(28px,3vw,56px);color:var(--mut);margin-bottom:.7em}
+.memo-list{display:grid;justify-items:center;overflow:hidden}
+.memo-list>span{grid-area:1/1;display:grid;justify-items:center;gap:10px;width:100%;opacity:0}
+.memo-list b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(40px,5vw,100px);line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.memo-list small{color:var(--mut);font-size:clamp(16px,1.4vw,26px)}
+.memo-list .av{width:clamp(90px,9vw,170px);height:clamp(90px,9vw,170px);font-size:clamp(32px,3.5vw,64px)}
+@keyframes leave{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-40px)}}
+@keyframes enter{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@media(max-width:800px){.final{grid-template-columns:1fr}.memo{border-left:0;border-top:1px solid var(--line);padding:clamp(20px,3vw,48px) 0 0}}
+@media (prefers-reduced-motion:reduce){.memo-list{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}.memo-list>span{opacity:1;width:auto}.memo-list b{font-size:clamp(20px,2vw,36px)}}
+</style>
+<main id="vPlay" class="wrap play" hidden>
+  <div class="dayhead"><span class="big" id="dayNum">Día 1</span><p id="dayTitle"></p></div>
+  <div class="log" id="log"></div>
+  <div id="stage"></div>
+  <div class="strip" id="strip" aria-label="Participantes"></div>
+  <div class="ctrl">
+    <button id="prevBtn">Anterior</button>
+    <button class="go" id="nextBtn">Siguiente</button>
+    <button id="voiceBtn" aria-pressed="true">Voz: sí</button>
+    <button id="boomBtn" aria-pressed="true">Cañón: sí</button>
+    <button id="autoBtn" aria-pressed="false">Auto: no</button>
+    <button id="musicBtn" aria-pressed="true">Música: sí</button>
+    <button id="quitBtn">Volver a empezar</button>
+    <span class="hint">Flechas o espacio para avanzar</span>
+  </div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const av = (n, cls = '') => `<span class="av ${cls}" style="background:hsl(${hue(n)} 75% 62%)" title="${esc(n)}">${esc(initials(n))}</span>`;
+
+/* ---------- estado ---------- */
+let names = [];
+try { names = JSON.parse(localStorage.getItem('arena-names') || '[]'); } catch (e) {}
+const save = () => { try { localStorage.setItem('arena-names', JSON.stringify(names)); } catch (e) {} };
+let sample = null, game = null;
+
+/* ---------- IA ---------- */
+const chip = $('aiChip');
+if (window.claude && claude.use) {
+  claude.use('sample').then(s => { sample = s; chip.textContent = s ? 'IA conectada' : 'Modo sin IA'; chip.classList.toggle('on', !!s); })
+    .catch(() => { chip.textContent = 'Modo sin IA'; });
+} else if (location.protocol.startsWith('http')) {
+  /* servidor local (server.js) */
+  fetch('/api/status').then(r => r.json()).then(s => {
+    if (!s.ai) { chip.textContent = 'Modo sin IA'; return; }
+    sample = async prompt => {
+      const r = await fetch('/api/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status);
+      return { text: j.text };
+    };
+    chip.textContent = 'IA conectada'; chip.classList.add('on');
+  }).catch(() => { chip.textContent = 'Modo sin IA'; });
+} else chip.textContent = 'Modo sin IA';
+
+/* ---------- voz, cañón y modo automático ---------- */
+let tts = null;
+if (window.claude && claude.use) claude.use('tts').then(t => { tts = t; }).catch(() => {});
+const opts = { voice: true, boom: true, auto: false, music: true };
+try { Object.assign(opts, JSON.parse(localStorage.getItem('arena-opts') || '{}')); } catch (e) {}
+function syncOpts() {
+  for (const [k, id, l] of [['voice', 'voiceBtn', 'Voz'], ['boom', 'boomBtn', 'Cañón'], ['auto', 'autoBtn', 'Auto'], ['music', 'musicBtn', 'Música']]) {
+    $(id).textContent = `${l}: ${opts[k] ? 'sí' : 'no'}`; $(id).setAttribute('aria-pressed', String(opts[k]));
+  }
+  try { localStorage.setItem('arena-opts', JSON.stringify(opts)); } catch (e) {}
+}
+for (const [k, id] of [['voice', 'voiceBtn'], ['boom', 'boomBtn'], ['auto', 'autoBtn'], ['music', 'musicBtn']]) {
+  $(id).onclick = () => {
+    opts[k] = !opts[k]; syncOpts(); audio();
+    if (k === 'voice' && !opts.voice) stopVoice();
+    if (k === 'music') { if (!opts.music) stopFinale(); else if (game && game.phase === 'win') startFinale(); }
+    if (k === 'auto' && game) { game.lastKey = null; if (opts.auto) render(); else annTok++; }
+  };
+}
+let annTok = 0, ac = null, master = null;
+function audio() {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createDynamicsCompressor(); master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) {}
+  return ac;
+}
+function boom(delay) {
+  const a = audio(); if (!a || !opts.boom) return;
+  const t = a.currentTime + delay, len = Math.floor(a.sampleRate * 2.4), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = a.createBufferSource(); src.buffer = buf;
+  const lp = a.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(1000, t); lp.frequency.exponentialRampToValueAtTime(110, t + 1.6);
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.4, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+  src.connect(lp).connect(g).connect(master); src.start(t);
+  const o = a.createOscillator(), og = a.createGain();
+  o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.6);
+  og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(1.2, t + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  o.connect(og).connect(master); o.start(t); o.stop(t + 1);
+}
+/* música final: TheFallen.mp3 de la carpeta; si no se puede reproducir, pieza original generada */
+const FINALE_FILE = 'TheFallen.mp3';
+let finale = null;
+function stopFinale() { if (finale) { try { finale.stop(); } catch (e) {} finale = null; } }
+function startFinale() {
+  stopFinale(); if (!opts.music) { timeMemo(); return; }
+  const el = new Audio(FINALE_FILE); el.volume = 0.6;
+  const me = finale = { stop() { el.pause(); }, elapsed: () => el.currentTime, dur: () => el.duration };
+  el.addEventListener('playing', () => { if (finale === me) timeMemo(); }, { once: true });
+  el.play().catch(() => { if (finale === me) synthFinale(); });
+  timeMemo();
+}
+/* carrusel de caídos al ritmo de la música: uno entra, se queda y sale antes del siguiente.
+   El primero a los 2 s, cada ~6,5 s; si son muchos se aprietan para pasar todos antes de que acabe.
+   El último se queda en pantalla. */
+function timeMemo() {
+  const spans = [...document.querySelectorAll('.memo-list > span')], n = spans.length; if (!n) return;
+  let first = 1, gap = 3, now = 0;
+  if (finale) {
+    const total = finale.dur() || 30;
+    first = 2; now = finale.elapsed();
+    gap = n > 1 ? Math.min(6.5, Math.max(1, total - 4 - first) / (n - 1)) : 0;
+  }
+  /* el que sale y el que entra se cruzan a la vez, sin hueco vacío */
+  const t = Math.min(0.8, gap * 0.4).toFixed(2), at = i => (first + i * gap - now).toFixed(2);
+  spans.forEach((s, i) => {
+    s.style.animation = 'none'; void s.offsetWidth;
+    s.style.animation = `enter ${t}s ease ${at(i)}s both` + (i < n - 1 ? `, leave ${t}s ease ${at(i + 1)}s forwards` : '');
+  });
+}
+function synthFinale() {
+  const a = audio(); if (!a) return;
+  const out = a.createGain(), t0 = a.currentTime + 0.1, dur = 3.4, nodes = [];
+  out.connect(master); out.gain.setValueAtTime(0.0001, t0); out.gain.exponentialRampToValueAtTime(0.33, t0 + 3);
+  const midi = m => 440 * 2 ** ((m - 69) / 12);
+  const chords = [[38, 50, 57, 62, 65], [34, 46, 53, 58, 62], [41, 53, 57, 60, 65], [36, 48, 55, 60, 64],
+                  [38, 50, 57, 62, 65], [31, 43, 50, 58, 62], [33, 45, 52, 57, 61], [38, 50, 57, 62, 69]];
+  chords.forEach((c, i) => {
+    const s = t0 + i * dur, last = i === chords.length - 1, len = last ? dur * 2 : dur;
+    c.forEach((m, j) => {
+      const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+      o.type = j === 0 ? 'triangle' : 'sawtooth'; o.frequency.value = midi(m); o.detune.value = (j % 2 ? 6 : -6);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(500, s); f.frequency.linearRampToValueAtTime(1300, s + len * 0.6);
+      g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(j === 0 ? 0.14 : 0.055, s + 1);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + len + 0.8);
+      o.connect(f).connect(g).connect(out); o.start(s); o.stop(s + len + 0.9); nodes.push(o);
+    });
+    const d = a.createOscillator(), dg = a.createGain();
+    d.frequency.setValueAtTime(70, s); d.frequency.exponentialRampToValueAtTime(40, s + 0.5);
+    dg.gain.setValueAtTime(0.0001, s); dg.gain.exponentialRampToValueAtTime(0.5, s + 0.02); dg.gain.exponentialRampToValueAtTime(0.0001, s + 1.4);
+    d.connect(dg).connect(out); d.start(s); d.stop(s + 1.5); nodes.push(d);
+  });
+  finale = { stop() {
+    const n = a.currentTime;
+    out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(Math.max(out.gain.value, 0.0001), n); out.gain.exponentialRampToValueAtTime(0.0001, n + 1);
+    nodes.forEach(o => { try { o.stop(n + 1.1); } catch (e) {} });
+  }, elapsed: () => Math.max(0, a.currentTime - t0), dur: () => (chords.length + 1) * dur };
+  timeMemo();
+}
+function stopVoice() {
+  try { tts && tts.stop(); } catch (e) {}
+  try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
+}
+/* devuelve true si ha hablado de verdad */
+function say(text) {
+  if (!opts.voice) return Promise.resolve(false);
+  if (tts) return tts.speak(text, { language: 'es' }).then(() => true, e => { if (e && e.code === 'not_granted') tts = null; return false; });
+  if (window.speechSynthesis) return new Promise(res => {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES';
+      const v = speechSynthesis.getVoices().find(x => /^es(-|_)ES/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^es/i.test(x.lang));
+      if (v) u.voice = v;
+      u.onend = () => res(true); u.onerror = () => res(false); speechSynthesis.speak(u);
+    } catch (e) { res(false); }
+  });
+  return Promise.resolve(false);
+}
+function announce(g) {
+  const tok = ++annTok, day = g.ready[g.d];
+  let text = '', kills = 0;
+  if (g.phase === 'win') text = `${g.winner} gana la arena.`;
+  else if (g.phase === 'cannon') { const v = g.plan[g.d].victims; kills = v.length; text = v.length ? `Caídos del día ${g.d + 1}: ${v.join(', ')}.` : 'Hoy no ha caído nadie.'; }
+  else if (day && g.e >= 0) { const ev = day.eventos[g.e]; text = ev.texto; kills = ev.caidos.length; if (g.e === 0) text = `Día ${g.d + 1}. ${day.titulo}. ${text}`; }
+  stopVoice();
+  if (g.phase === 'win') { if (!finale) startFinale(); } else stopFinale();
+  if (!text) return;
+  if (g.phase === 'events') for (let i = 0; i < kills; i++) boom(i * 0.8);
+  const wait = g.phase === 'events' && kills && opts.boom ? 900 + (kills - 1) * 800 : 0;
+  setTimeout(() => {
+    if (tok !== annTok || game !== g) return;
+    /* el resumen del día y el ganador se muestran pero no se leen */
+    (g.phase === 'events' ? say(text) : Promise.resolve(false)).then(spoken => {
+      if (tok !== annTok || game !== g || !opts.auto || g.phase === 'win') return;
+      const ms = spoken ? 1500 : Math.max(3500, text.split(/\s+/).length * 380);
+      setTimeout(() => { if (tok === annTok && game === g && opts.auto) next(); }, ms);
+    });
+  }, wait);
+}
+syncOpts();
+
+/* ---------- preparación ---------- */
+function renderSetup() {
+  $('roster').innerHTML = names.map((n, i) => `<div class="trib">${av(n)}<b title="${esc(n)}">${esc(n)}</b><button data-i="${i}" aria-label="Quitar ${esc(n)}">✕</button></div>`).join('');
+  $('emptyMsg').hidden = names.length > 0;
+  $('count').textContent = names.length ? `(${names.length})` : '';
+  const sel = $('daysSel'), prev = sel.value;
+  const auto = autoDays(names.length);
+  sel.innerHTML = `<option value="auto">Automático (${auto})</option>` +
+    Array.from({ length: 10 }, (_, i) => i + 3).map(d => `<option value="${d}">${d} días</option>`).join('');
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+const autoDays = n => Math.max(3, Math.min(10, Math.ceil(n / 2)));
+function addNames(raw) {
+  for (let n of raw.split(/[,\n;]+/)) {
+    n = n.trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (n && !names.some(x => x.toLowerCase() === n.toLowerCase()) && names.length < 48) names.push(n);
+  }
+  save(); renderSetup();
+}
+$('addBtn').onclick = () => { addNames($('nameIn').value); $('nameIn').value = ''; $('nameIn').focus(); };
+$('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('addBtn').click(); } });
+$('roster').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { names.splice(+b.dataset.i, 1); save(); renderSetup(); } };
+$('clearBtn').onclick = () => { names = []; save(); renderSetup(); };
+
+/* ---------- plan de la partida: quién cae cada día ---------- */
+function planGame(list, days) {
+  let alive = shuffle(list), remaining = list.length - 1;
+  const plan = [];
+  for (let d = 1; d <= days; d++) {
+    const left = days - d + 1;
+    let k;
+    if (left === 1) k = remaining;
+    else {
+      const base = remaining / left * (d === 1 ? 1.6 : 1);
+      k = Math.round(base * (0.5 + Math.random()));
+      k = Math.max(d === 1 && remaining > 1 ? 1 : 0, Math.min(k, remaining - (left > 1 ? 1 : 0)));
+    }
+    const victims = shuffle(alive).slice(0, k);
+    plan.push({ day: d, alive: alive.slice(), victims });
+    alive = alive.filter(n => !victims.includes(n));
+    remaining -= k;
+  }
+  return { plan, winner: alive[0] };
+}
+
+/* ---------- generación de un día ---------- */
+const TONES = { humor: 'humorístico y con situaciones absurdas', epico: 'épico y dramático, como un tráiler', caos: 'caótico, surrealista y muy imprevisible' };
+function buildPrompt(g, i) {
+  const p = g.plan[i], last = i === g.plan.length - 1;
+  return `Eres el narrador de un juego de supervivencia ficticio entre amigos, estilo "simulador de arena". Escribe en español de España, en presente.
+Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}.
+Vivos al empezar el día: ${p.alive.join(', ')}.
+Deben caer HOY exactamente: ${p.victims.length ? p.victims.join(', ') : 'NADIE (hoy no muere nadie)'}. El resto sobrevive el día.
+${g.summary ? 'Lo ocurrido hasta ahora: ' + g.summary : 'Es el comienzo: arranca con la llegada a la arena y la carrera por las provisiones.'}
+${last ? `Es el ÚLTIMO día: al terminar solo queda ${g.winner}. El último evento es su victoria.` : ''}
+Reglas:
+- Entre ${Math.min(4, p.alive.length)} y ${Math.min(9, p.alive.length + 3)} eventos. Cada uno 1-2 frases, máximo 35 palabras, con los nombres exactos.
+- Mezcla alianzas, traiciones, trampas, robos de provisiones y momentos cómicos. Usa a la mayoría de los vivos.
+- Cada caído muere en un evento propio; el responsable puede ser otro participante vivo o la propia arena. Nadie aparece después de caer.
+- Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.
+- No inventes participantes.
+Devuelve SOLO JSON, sin texto alrededor:
+{"titulo":"frase corta que resuma el día","eventos":[{"texto":"...","caidos":["Nombre"]}],"resumen":"2-3 frases con lo importante para recordar mañana"}`;
+}
+function parseJSON(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b + 1)); }
+function fixDay(data, p) {
+  const ev = (Array.isArray(data.eventos) ? data.eventos : []).filter(e => e && e.texto).map(e => ({
+    texto: String(e.texto), caidos: (Array.isArray(e.caidos) ? e.caidos : []).filter(n => p.victims.includes(n))
+  }));
+  const covered = new Set(ev.flatMap(e => e.caidos));
+  for (const v of p.victims) if (!covered.has(v)) ev.push({ texto: `Suena un cañonazo: ${v} no ha superado el día.`, caidos: [v] });
+  return { titulo: String(data.titulo || ''), eventos: ev, resumen: String(data.resumen || '') };
+}
+
+/* plantillas para cuando no hay IA */
+const T_LIVE = ['{A} encuentra una mochila con agua y galletas.', '{A} y {B} sellan una alianza con un apretón de manos muy serio.', '{A} intenta pescar con las manos durante una hora. Sin éxito.', '{A} se esconde en lo alto de un árbol y se queda dormido.', '{A} le roba las provisiones a {B} mientras duerme.', '{A} construye un refugio sorprendentemente cómodo.', '{A} y {B} discuten sobre quién vigila primero. Nadie vigila.', '{A} recibe un paquete de un patrocinador: un bocadillo de tortilla.'];
+const T_KILL = ['{B} sorprende a {A} en una emboscada junto al río.', '{A} pisa una trampa que había preparado {B}.', '{A} se aventura en la niebla y no vuelve.', '{B} gana a {A} en un duelo al amanecer.', '{A} cae por un barranco intentando coger fruta.'];
+function localDay(g, i) {
+  const p = g.plan[i], ev = [], survivors = p.alive.filter(n => !p.victims.includes(n));
+  const fill = (t, a, b) => t.replaceAll('{A}', a).replaceAll('{B}', b || pick(survivors.filter(x => x !== a)) || 'la arena');
+  for (const n of shuffle(survivors).slice(0, Math.min(4, survivors.length))) ev.push({ texto: fill(pick(T_LIVE), n), caidos: [] });
+  for (const v of p.victims) ev.splice(Math.floor(Math.random() * (ev.length + 1)), 0, { texto: fill(pick(T_KILL), v), caidos: [v] });
+  if (i === g.plan.length - 1) ev.push({ texto: `${g.winner} es el último en pie. ¡Victoria!`, caidos: [] });
+  return { titulo: p.victims.length ? 'La arena se cobra su precio' : 'Un día de calma tensa', eventos: ev, resumen: '' };
+}
+async function genDay(g, i) {
+  if (sample) {
+    try {
+      const r = await sample(buildPrompt(g, i), { modelTier: 'default' });
+      const day = fixDay(parseJSON(r.text), g.plan[i]);
+      if (day.eventos.length) { g.summary = ((g.summary || '') + ' ' + `Día ${i + 1}: ` + day.resumen).trim().slice(-1500); return day; }
+    } catch (e) {
+      if (e && e.code === 'not_granted') { sample = null; chip.textContent = 'Modo sin IA'; chip.classList.remove('on'); }
+    }
+  }
+  return localDay(g, i);
+}
+function ensure(g, i) {
+  if (i >= g.plan.length || g.days[i]) return;
+  const prev = i > 0 ? g.days[i - 1] : Promise.resolve();
+  g.days[i] = prev.then(() => genDay(g, i)).then(d => (g.ready[i] = d));
+}
+
+/* ---------- partida ---------- */
+$('startBtn').onclick = () => {
+  audio();
+  if (names.length < 2) { $('setupErr').textContent = 'Hacen falta al menos 2 participantes.'; return; }
+  $('setupErr').textContent = '';
+  const sel = $('daysSel').value, days = sel === 'auto' ? autoDays(names.length) : +sel;
+  const { plan, winner } = planGame(names, days);
+  game = { plan, winner, tone: $('toneSel').value, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'events', dead: new Set() };
+  ensure(game, 0);
+  $('vSetup').hidden = true; $('vPlay').hidden = false;
+  render(); game.days[0].then(() => { if (game && game.d === 0) next(); });
+};
+$('quitBtn').onclick = () => { annTok++; stopVoice(); stopFinale(); game = null; $('vPlay').hidden = true; $('vSetup').hidden = false; renderSetup(); };
+
+function deadUntil(g) {
+  const dead = new Set();
+  for (let d = 0; d < g.d; d++) g.plan[d].victims.forEach(v => dead.add(v));
+  const day = g.ready[g.d];
+  if (day) day.eventos.slice(0, g.e + 1).forEach(e => e.caidos.forEach(v => dead.add(v)));
+  return dead;
+}
+function render() {
+  const g = game; if (!g) return;
+  const day = g.ready[g.d], dead = deadUntil(g);
+  document.querySelector('.dayhead').hidden = g.phase === 'win';
+  $('dayNum').textContent = `Día ${g.d + 1}`;
+  $('dayTitle').textContent = g.phase === 'win' ? '' : (day ? day.titulo : '');
+  $('strip').innerHTML = names.map(n => av(n, dead.has(n) ? 'dead' : '')).join('');
+  const log = $('log'), stage = $('stage');
+  log.hidden = g.phase !== 'events';
+  if (g.phase === 'win') {
+    const fallen = g.plan.flatMap((p, i) => p.victims.map(n => ({ n, d: i + 1 })));
+    stage.innerHTML = `<div class="final"><div class="winner">${av(g.winner)}<div class="big">${esc(g.winner)}</div><p>Gana la arena tras ${g.plan.length} días. Que la suerte te acompañe en la revancha.</p></div>` +
+      `<div class="memo"><h2>En memoria de los caídos</h2><div class="memo-list">${fallen.map((f, i) =>
+        `<span>${av(f.n, 'dead')}<b title="${esc(f.n)}">${esc(f.n)}</b><small>Día ${f.d} · ${i + 1} de ${fallen.length}</small></span>`).join('')}</div></div></div>`;
+    timeMemo();
+  } else if (g.phase === 'cannon') {
+    const v = g.plan[g.d].victims;
+    stage.innerHTML = `<div class="now cannon" style="display:block"><div class="big">${v.length ? (v.length === 1 ? 'Un cañonazo' : v.length + ' cañonazos') : 'Silencio en la arena'}</div>` +
+      (v.length ? `<div class="fallen">${v.map(n => `<span>${av(n, 'dead')}${esc(n)}</span>`).join('')}</div>` : '<p style="color:var(--mut);margin:.5em 0 0">Hoy no ha caído nadie.</p>') + '</div>';
+  } else if (!day || g.e < 0) {
+    log.innerHTML = '';
+    stage.innerHTML = `<div class="now wait">${day ? 'Pulsa siguiente para empezar el día.' : 'La IA está escribiendo el día ' + (g.d + 1) + '…'}</div>`;
+  } else {
+    const ev = day.eventos;
+    log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}">${esc(e.texto)}</div>`).join('');
+    log.scrollTop = log.scrollHeight;
+    const cur = ev[g.e];
+    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}">${esc(cur.texto)}</div>`;
+  }
+  $('prevBtn').disabled = g.phase === 'events' && g.d === 0 && g.e <= 0;
+  $('nextBtn').disabled = g.phase === 'win' || !day;
+  $('nextBtn').textContent = g.phase === 'cannon' ? (g.d === g.plan.length - 1 ? 'Ver ganador' : 'Siguiente día') : 'Siguiente';
+  const key = `${g.phase}|${g.d}|${g.e}|${day ? 1 : 0}`;
+  if (key !== g.lastKey) { g.lastKey = key; announce(g); }
+}
+function next() {
+  const g = game; if (!g) return;
+  const day = g.ready[g.d]; if (!day || g.phase === 'win') return;
+  if (g.phase === 'events') {
+    if (g.e < day.eventos.length - 1) g.e++;
+    else g.phase = g.d === g.plan.length - 1 ? 'win' : 'cannon';
+  } else if (g.phase === 'cannon') {
+    if (g.d === g.plan.length - 1) g.phase = 'win';
+    else {
+      g.d++; g.e = -1; g.phase = 'events';
+      ensure(g, g.d);
+      if (!g.ready[g.d]) { const d = g.d; g.days[d].then(() => { if (game === g && g.d === d && g.e < 0) { g.e = 0; render(); } }); }
+      else g.e = 0;
+    }
+  }
+  ensure(g, g.d + 1);
+  render();
+}
+function prev() {
+  const g = game; if (!g) return;
+  if (g.phase === 'win') { g.phase = 'cannon'; if (g.d === g.plan.length - 1) { g.phase = 'events'; g.e = g.ready[g.d].eventos.length - 1; } }
+  else if (g.phase === 'cannon') { g.phase = 'events'; g.e = g.ready[g.d].eventos.length - 1; }
+  else if (g.e > 0) g.e--;
+  else if (g.d > 0 && g.ready[g.d - 1]) { g.d--; g.phase = 'cannon'; }
+  render();
+}
+$('nextBtn').onclick = () => { audio(); next(); }; $('prevBtn').onclick = () => { audio(); prev(); };
+document.addEventListener('keydown', e => {
+  if ($('vPlay').hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  audio();
+  if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+  if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+});
+$('fsBtn').onclick = () => {
+  try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+};
+
+renderSetup();
+}
+</script>
+</body>
+</html>
