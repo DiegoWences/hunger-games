@@ -96,9 +96,21 @@ button:disabled{opacity:.45;cursor:default}
 .dayhead .big{font-size:clamp(56px,8vw,150px);color:var(--fire)}
 .dayhead p{margin:0;font-size:clamp(18px,1.8vw,34px);color:var(--mut);font-style:italic}
 .log{display:grid;gap:.5em;font-size:clamp(18px,1.6vw,30px);color:var(--mut);max-height:28vh;overflow:auto}
-.log div{border-left:3px solid var(--line);padding-left:.7em}
+.log div{border-left:3px solid var(--line);padding-left:.7em;display:flex;align-items:center;gap:.6em}
+/* ilustraciones de los eventos: trazo blanco hueso con acentos en fuego; se dibujan al aparecer */
+.art{flex:none;width:clamp(84px,9vw,180px);height:auto;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.art .a{stroke:var(--fire)}
+.art .f{fill:var(--fire);stroke:none;animation:pop .4s .9s both}
+.art .d{opacity:.45}
+.art :not(.f){stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.1s ease .15s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+.log .art{width:1.5em;stroke:var(--mut);stroke-width:6;opacity:.8}
+.log .art *{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){.art *{stroke-dasharray:none!important;stroke-dashoffset:0!important}}
 .log div.kill{border-color:#7a2a17}
-.now{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,56px);font-size:clamp(26px,3vw,60px);line-height:1.25;font-weight:600;min-height:3.8em;display:flex;align-items:center;animation:rise .45s ease}
+.now{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,56px);font-size:clamp(26px,3vw,60px);line-height:1.25;font-weight:600;min-height:3.8em;display:flex;align-items:center;gap:clamp(16px,2.5vw,48px);animation:rise .45s ease}
+@media(max-width:600px){.now{flex-direction:column;align-items:flex-start}}
 .now.kill{border-color:var(--fire);box-shadow:0 0 0 1px var(--fire),0 20px 60px -20px rgba(255,90,44,.45)}
 .now.wait{color:var(--mut);font-weight:400}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -384,17 +396,52 @@ Reglas:
 - Cada caído muere en un evento propio; el responsable puede ser otro participante vivo o la propia arena. Nadie aparece después de caer.
 - Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.
 - No inventes participantes.
+- Cada evento lleva un "tipo" para ilustrarlo, uno de: ${Object.keys(ART).join(', ')}. Usa "arena" si no encaja ninguno.
 Devuelve SOLO JSON, sin texto alrededor:
-{"titulo":"frase corta que resuma el día","eventos":[{"texto":"...","caidos":["Nombre"]}],"resumen":"2-3 frases con lo importante para recordar mañana"}`;
+{"titulo":"frase corta que resuma el día","eventos":[{"texto":"...","caidos":["Nombre"],"tipo":"trampa"}],"resumen":"2-3 frases con lo importante para recordar mañana"}`;
 }
 function parseJSON(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b + 1)); }
 function fixDay(data, p) {
   const ev = (Array.isArray(data.eventos) ? data.eventos : []).filter(e => e && e.texto).map(e => ({
-    texto: String(e.texto), caidos: (Array.isArray(e.caidos) ? e.caidos : []).filter(n => p.victims.includes(n))
+    texto: String(e.texto), caidos: (Array.isArray(e.caidos) ? e.caidos : []).filter(n => p.victims.includes(n)),
+    tipo: ART[e.tipo] && e.tipo !== 'arena' ? e.tipo : undefined
   }));
   const covered = new Set(ev.flatMap(e => e.caidos));
   for (const v of p.victims) if (!covered.has(v)) ev.push({ texto: `Suena un cañonazo: ${v} no ha superado el día.`, caidos: [v] });
   return { titulo: String(data.titulo || ''), eventos: ev, resumen: String(data.resumen || '') };
+}
+
+/* ilustraciones por tipo de evento (viewBox 120×120). Clases: a = trazo fuego, f = relleno fuego, d = atenuado */
+const ART = {
+  provisiones: '<path d="M38 44c0-12 10-20 22-20s22 8 22 20v52a6 6 0 0 1-6 6H44a6 6 0 0 1-6-6z"/><path d="M50 24v-6h20v6"/><path d="M38 54h44"/><rect x="48" y="68" width="24" height="18" rx="3"/><path d="M38 62h-8v22h8M82 62h8v22h-8"/><path class="a" d="M60 54v9"/>',
+  alianza: '<circle cx="38" cy="34" r="10"/><circle cx="82" cy="34" r="10"/><path d="M38 46v32M82 46v32M38 78l-8 22M38 78l8 22M82 78l-8 22M82 78l8 22M38 56l22 12 22-12M38 56l-12 16M82 56l12 16"/><path class="a" d="M60 14l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>',
+  trampa: '<ellipse cx="60" cy="92" rx="42" ry="8"/><path d="M22 88C18 66 28 50 46 44M98 88c4-22-6-38-24-44"/><circle cx="60" cy="86" r="8"/><path class="a" d="M26 74l9 1M29 61l8 4M38 51l6 6M94 74l-9 1M91 61l-8 4M82 51l-6 6"/><path d="M102 92h10"/>',
+  emboscada: '<path d="M10 102h100"/><path d="M20 100c-10-14 0-32 14-30 0-16 18-24 28-14 8-12 30-8 32 8 14 0 22 20 10 36z"/><ellipse cx="50" cy="76" rx="7" ry="5"/><ellipse cx="72" cy="76" rx="7" ry="5"/><circle class="f" cx="52" cy="76" r="2.6"/><circle class="f" cx="74" cy="76" r="2.6"/>',
+  duelo: '<path d="M26 26l56 56M72 90l18-18M86 86l9 9M94 26L38 82M48 90L30 72M34 86l-9 9"/><circle cx="98" cy="98" r="4"/><circle cx="22" cy="98" r="4"/><path class="a" d="M60 44V32M48 48l-7-7M72 48l7-7"/>',
+  niebla: '<path class="d" d="M28 30L12 74h32zM28 74v20M92 22L72 74h40zM92 74v20"/><path d="M8 56c10-6 20 6 30 0s20 6 30 0 20 6 30 0 10-3 14-2"/><path d="M14 76c10-6 20 6 30 0s20 6 30 0 20 6 30 0"/><path d="M6 96c10-6 20 6 30 0s20 6 30 0 20 6 30 0 10-3 18-2"/>',
+  agua: '<path d="M6 82c12-8 22 8 34 0s22 8 34 0 22 8 40 0"/><path d="M6 100c12-8 22 8 34 0s22 8 34 0 22 8 40 0"/><path d="M42 52c10-14 32-14 40 0-8 14-30 14-40 0z"/><path d="M42 52L30 42v20z"/><circle class="f" cx="72" cy="49" r="2.6"/><path class="a" d="M88 38l6-6M92 50h8M86 64l6 5"/>',
+  caida: '<path d="M4 34h46l4 12-6 12 8 14-6 14 4 24"/><path d="M80 44l8-4 6 6-4 8h-8z"/><path d="M94 74l6-2 4 5-3 6-6-1z"/><path class="a" d="M74 26v8M102 58v8M88 62v8"/><path d="M64 110h52"/>',
+  refugio: '<path d="M60 28L14 98h92z"/><path d="M48 98l12-34 12 34"/><path d="M4 98h112"/><path class="a" d="M60 28V12l13 5-13 5"/>',
+  patrocinador: '<path d="M20 50a40 32 0 0 1 80 0"/><path d="M20 50c7-6 13-6 20 0 7-6 13-6 20 0 7-6 13-6 20 0 7-6 13-6 20 0"/><path d="M20 50l30 36M100 50L70 86M60 50v36"/><rect x="46" y="86" width="28" height="22" rx="2"/><path class="a" d="M60 86v22M46 97h28"/>',
+  robo: '<path d="M34 100c-10-20 4-38 14-44l-6-12h32l-6 12c10 6 24 24 14 44z"/><path d="M48 56h24"/><ellipse class="a" cx="100" cy="86" rx="4" ry="6"/><ellipse class="a" cx="108" cy="66" rx="4" ry="6"/><ellipse class="a" cx="98" cy="46" rx="4" ry="6"/>',
+  descanso: '<path class="a" d="M92 14a17 17 0 1 0 14 28 15 15 0 0 1-14-28z"/><path d="M40 102V68"/><circle cx="40" cy="48" r="22"/><path d="M66 70h11l-11 11h11M80 52h8l-8 8h8"/><path d="M8 102h104"/>',
+  fuego: '<path d="M26 102l68-18M26 84l68 18"/><path class="a" d="M60 86c-16-6-18-24-6-38 0 10 6 12 8 6 4-10 0-20-6-28 18 6 26 28 18 46-2 8-8 12-14 14z"/><path class="a" d="M60 80c-6-4-6-12 0-18 4 6 6 12 0 18z"/><path class="a" d="M84 30v5M38 38v5"/>',
+  victoria: '<path d="M54 102C30 94 20 68 28 40M66 102c24-8 34-34 26-62"/><ellipse cx="22" cy="48" rx="5" ry="11" transform="rotate(-20 22 48)"/><ellipse cx="18" cy="68" rx="5" ry="11" transform="rotate(-55 18 68)"/><ellipse cx="28" cy="86" rx="5" ry="11" transform="rotate(-75 28 86)"/><ellipse cx="98" cy="48" rx="5" ry="11" transform="rotate(20 98 48)"/><ellipse cx="102" cy="68" rx="5" ry="11" transform="rotate(55 102 68)"/><ellipse cx="92" cy="86" rx="5" ry="11" transform="rotate(75 92 86)"/><path class="a" d="M60 38l5 11 12 2-9 8 2 12-10-6-10 6 2-12-9-8 12-2z"/>',
+  arena: '<path d="M14 30c26 4 50 6 74 6M14 30c16 30 42 56 74 58"/><ellipse cx="88" cy="62" rx="13" ry="26"/><path d="M40 36c6 14 10 28 8 42M62 36c6 16 8 32 4 48"/><circle class="a" cx="106" cy="98" r="6"/><rect class="a" x="80" y="94" width="14" height="12" rx="2"/>'
+};
+/* si la IA no da tipo (o no hay IA), se deduce del texto; el orden importa */
+const TIPO_RE = [
+  ['victoria', /victoria|último en pie|vencedor|corona/i], ['patrocinador', /patrocinador|paracaídas|regalo del cielo/i],
+  ['trampa', /trampa|cepo|lazo|red\b/i], ['emboscada', /emboscada|acecha|\bsorprende\b|escondid|agazapad/i],
+  ['duelo', /duelo|lucha|pelea|combate|espada|enfrenta|lanza|flecha|arco/i], ['niebla', /niebla|bruma/i],
+  ['caida', /barranco|precipicio|acantilado|resbala|cae por/i], ['fuego', /fuego|hoguera|incendio|llamas|quema/i],
+  ['robo', /roba|robo|hurta|birla|saquea/i], ['provisiones', /mochila|provisiones|comida|galletas|bocadillo|botiquín|suministro|fruta/i], ['agua', /río|agua|lago|pesca|nada|arroyo/i],
+  ['refugio', /refugio|cabaña|tienda|cueva|construye/i], ['descanso', /duerme|dormid|sueño|descansa|vigila|noche/i],
+  ['alianza', /alianza|alía|aliad|pacto|equipo|juntos/i]
+];
+function art(e) {
+  const t = e.tipo || (TIPO_RE.find(([, re]) => re.test(e.texto)) || ['arena'])[0];
+  return `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${ART[t].replace(/<(path|circle|ellipse|rect)\b/g, '$& pathLength="1"')}</svg>`;
 }
 
 /* plantillas para cuando no hay IA */
@@ -471,10 +518,10 @@ function render() {
     stage.innerHTML = `<div class="now wait">${day ? 'Pulsa siguiente para empezar el día.' : 'La IA está escribiendo el día ' + (g.d + 1) + '…'}</div>`;
   } else {
     const ev = day.eventos;
-    log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}">${esc(e.texto)}</div>`).join('');
+    log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}">${art(e)}<span>${esc(e.texto)}</span></div>`).join('');
     log.scrollTop = log.scrollHeight;
     const cur = ev[g.e];
-    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}">${esc(cur.texto)}</div>`;
+    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}">${art(cur)}<span>${esc(cur.texto)}</span></div>`;
   }
   $('prevBtn').disabled = g.phase === 'events' && g.d === 0 && g.e <= 0;
   $('nextBtn').disabled = g.phase === 'win' || !day;
