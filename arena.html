@@ -262,7 +262,7 @@ for (const [k, id] of [['voice', 'voiceBtn'], ['boom', 'boomBtn'], ['auto', 'aut
   $(id).onclick = () => {
     opts[k] = !opts[k]; syncOpts(); audio();
     if (k === 'voice' && !opts.voice) stopVoice();
-    if (k === 'music') { if (!opts.music) stopFinale(); else if (game && game.phase === 'win') startFinale(); }
+    if (k === 'music') { if (!opts.music) stopFinale(); else if (game && game.phase === 'win') startFinale(); bgMusic(!!game && BG_PHASES.includes(game.phase)); }
     if (k === 'auto' && game) { game.lastKey = null; if (opts.auto) render(); else annTok++; }
   };
 }
@@ -291,6 +291,22 @@ function boom(delay) {
 /* música final: TheFallen.mp3 de la carpeta; si no se puede reproducir, pieza original generada */
 const FINALE_FILE = 'TheFallen.mp3';
 let finale = null;
+/* música de fondo, bajita y en bucle, desde la introducción hasta la cosecha */
+const BG_FILE = 'hanging_tree.mp3', BG_PHASES = ['intro', 'arena', 'reaping'], BG_VOL = 0.15;
+let bg = null;
+function fadeTo(el, vol, done) {
+  clearInterval(el._fade);
+  el._fade = setInterval(() => {
+    const step = (vol - el.volume) / 6;
+    if (Math.abs(vol - el.volume) < 0.01) { el.volume = vol; clearInterval(el._fade); if (done) done(); }
+    else el.volume = Math.min(1, Math.max(0, el.volume + (Math.abs(step) < 0.005 ? Math.sign(step) * 0.005 : step)));
+  }, 100);
+}
+function bgMusic(on) {
+  if (on && opts.music) {
+    if (!bg) { bg = new Audio(BG_FILE); bg.loop = true; bg.volume = 0; bg.play().catch(() => {}); fadeTo(bg, BG_VOL); }
+  } else if (bg) { const el = bg; bg = null; fadeTo(el, 0, () => el.pause()); }
+}
 function stopFinale() { if (finale) { try { finale.stop(); } catch (e) {} finale = null; } }
 function startFinale() {
   stopFinale(); if (!opts.music) { timeMemo(); return; }
@@ -371,11 +387,23 @@ function say(text, dialogo = [], force = false) {
   if (!opts.voice && !force) return Promise.resolve(false);
   if (tts) {
     const narr = CLAUDE_VOICES.includes(opts.narrator) ? opts.narrator : 'buttery', others = CLAUDE_VOICES.filter(v => v !== narr);
-    /* el narrador presenta a quien habla y después habla el personaje con su propia voz */
-    const lines = [{ text, voice: narr }, ...dialogo.flatMap(l => [{ text: `${l.quien} dice:`, voice: narr }, { text: l.dice, voice: others[hue(l.quien) % others.length] }])];
-    return tts.speak(lines, { language: 'es' }).then(() => true, e => { if (e && e.code === 'not_granted') { tts = null; fillVoices(); } return false; });
+    /* el narrador presenta a quien habla y después habla el personaje con su propia voz.
+       Una línea corta de nombres ("Ana dice:") puede leerse con la voz de otro idioma, así que la primera
+       presentación va pegada a la narración y las demás empiezan con palabras claramente españolas */
+    const es = 'es-ES', lines = [{ text: dialogo.length ? `${text} ${dialogo[0].quien} dice:` : text, voice: narr, language: es }];
+    /* cada personaje tiene "su" voz, pero dentro de una conversación nunca se repite entre dos personajes */
+    const vo = {};
+    for (const { quien } of dialogo) if (!vo[quien]) {
+      const taken = Object.values(vo), start = hue(quien) % others.length;
+      vo[quien] = others.map((_, k) => others[(start + k) % others.length]).find(v => !taken.includes(v)) || others[start];
+    }
+    dialogo.forEach((l, i) => {
+      if (i > 0) lines.push({ text: `Entonces es ${l.quien} quien responde:`, voice: narr, language: es });
+      lines.push({ text: l.dice, voice: vo[l.quien], language: es });
+    });
+    return tts.speak(lines, { language: es }).then(() => true, e => { if (e && e.code === 'not_granted') { tts = null; fillVoices(); } return false; });
   }
-  if (dialogo.length) text += ' ' + dialogo.map(l => `${l.quien} dice: ${l.dice}`).join(' ');
+  if (dialogo.length) text += ' ' + dialogo.map((l, i) => `${i ? `Entonces es ${l.quien} quien responde:` : `${l.quien} dice:`} ${l.dice}`).join(' ');
   if (window.speechSynthesis) return new Promise(res => {
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES';
@@ -696,7 +724,7 @@ $('startBtn').onclick = () => {
   $('vSetup').hidden = true; $('vPlay').hidden = false;
   render();
 };
-$('quitBtn').onclick = () => { annTok++; stopVoice(); stopFinale(); game = null; $('vPlay').hidden = true; $('vSetup').hidden = false; renderSetup(); };
+$('quitBtn').onclick = () => { annTok++; stopVoice(); stopFinale(); bgMusic(false); game = null; $('vPlay').hidden = true; $('vSetup').hidden = false; renderSetup(); };
 
 function deadUntil(g) {
   const dead = new Set();
@@ -708,6 +736,7 @@ function deadUntil(g) {
 function render() {
   const g = game; if (!g) return;
   const day = g.ready[g.d], dead = deadUntil(g);
+  bgMusic(BG_PHASES.includes(g.phase));
   document.querySelector('.dayhead').hidden = ['win', 'reaping', 'intro', 'arena'].includes(g.phase);
   $('dayNum').textContent = `Día ${g.d + 1}`;
   $('dayTitle').textContent = g.phase === 'win' ? '' : (day ? day.titulo : '');
