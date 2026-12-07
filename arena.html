@@ -220,7 +220,22 @@ const DISTRICTS = {
   12: ['Minería', 'pobre y subestimado; caza con arco, resiste el hambre y el frío']
 };
 const CAREER = new Set([1, 2, 4]);
-const tag = (g, n) => `${n} (Distrito ${g.district[n]})`;
+/* género deducido del nombre de pila, para que la IA concuerde (él/ella, solo/sola): listas de excepciones y,
+   si no está en ellas, la terminación (-a chica; -o, -e o consonante chico). '' si no se puede saber */
+const FEM = new Set(('carmen isabel raquel ines beatriz pilar rocio consuelo rosario mercedes dolores lourdes soledad nieves luz paz sol maribel ' +
+  'abigail noemi belen iris ester esther ruth judith miriam naomi carol mar itziar irati nagore aitziber idoia leire uxue ane irene chloe zoe ' +
+  'nicole michelle adele aimee jennifer karen sharon rachel elizabeth susan nancy cindy kelly wendy sandy mary lucy daisy emily amy betty ' +
+  'mari isis anais lis abril jazmin raquel yasmin ruth eden astrid ingrid sigrid edith gladys mabel nuria inés belén noemí rocío jazmín anaïs').split(' '));
+const MASC = new Set('luca borja josema chema juanma nikola joshua elia isaia jona dani toni rafa santi nacho pepe kike jose noe mati luis'.split(' '));
+function genero(n) {
+  const w = String(n).trim().split(/\s+/)[0].toLowerCase(), plain = w.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (FEM.has(w) || FEM.has(plain)) return 'chica';
+  if (MASC.has(plain)) return 'chico';
+  if (/a$/.test(plain)) return 'chica';
+  if (/[oe]$|[bcdfgjklmnrstvxz]$/.test(plain)) return 'chico';
+  return '';
+}
+const tag = (g, n) => `${n} (${genero(n) ? genero(n) + ', ' : ''}Distrito ${g.district[n]})`;
 
 /* ---------- estado ---------- */
 let names = [];
@@ -384,15 +399,24 @@ $('voiceTest').onclick = () => { audio(); opts.narrator = $('voiceSel').value; s
 try { speechSynthesis.onvoiceschanged = () => { if (!tts) fillVoices(); }; } catch (e) {}
 /* presentación del narrador entre dos intervenciones */
 const reply = (prev, quien) => `Y ${quien} dice:`;
+/* presentación de todo el diálogo de una vez: "Ana dice:", "Ana dice y Luis responde:",
+   "Habla Ana, le responde Luis y después Ana otra vez:" */
+const lista = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : xs[0];
+function turnos(dialogo) {
+  const q = dialogo.map(l => l.quien);
+  if (q.length === 1) return `${q[0]} dice:`;
+  if (q.length === 2) return q[0] === q[1] ? `${q[0]} dice:` : `${q[0]} dice y ${q[1]} responde:`;
+  return `Habla ${q[0]}, le responde ${q[1]} y después ${lista(q.slice(2).map((n, i) => q.indexOf(n) < i + 2 ? `${n} otra vez` : n))}:`;
+}
 /* devuelve true si ha hablado de verdad; el narrador con la voz elegida y cada personaje con otra */
 function say(text, dialogo = [], force = false) {
   if (!opts.voice && !force) return Promise.resolve(false);
   if (tts) {
     const narr = CLAUDE_VOICES.includes(opts.narrator) ? opts.narrator : 'buttery', others = CLAUDE_VOICES.filter(v => v !== narr);
     /* el narrador presenta a quien habla y después habla el personaje con su propia voz.
-       Una línea corta de nombres ("Ana dice:") puede leerse con la voz de otro idioma, así que la primera
-       presentación va pegada a la narración y las demás empiezan con palabras claramente españolas */
-    const es = 'es-ES', lines = [{ text: dialogo.length ? `${text} ${dialogo[0].quien} dice:` : text, voice: narr, language: es }];
+       Una línea corta suelta ("Y Ana dice:") se lee con la voz de otro idioma, así que todas las presentaciones
+       van pegadas a la narración y después los personajes hablan seguidos, cada uno con su voz */
+    const es = 'es-ES', lines = [{ text: dialogo.length ? `${text} ${turnos(dialogo)}` : text, voice: narr, language: es }];
     /* cada personaje tiene "su" voz, pero dentro de una conversación nunca se repite entre dos personajes */
     const vo = {};
     for (const { quien } of dialogo) if (!vo[quien]) {
@@ -400,7 +424,6 @@ function say(text, dialogo = [], force = false) {
       vo[quien] = others.map((_, k) => others[(start + k) % others.length]).find(v => !taken.includes(v)) || others[start];
     }
     dialogo.forEach((l, i) => {
-      if (i > 0) lines.push({ text: reply(dialogo[i - 1].quien, l.quien), voice: narr, language: es });
       lines.push({ text: l.dice, voice: vo[l.quien], language: es });
     });
     return tts.speak(lines, { language: es }).then(() => true, e => { if (e && e.code === 'not_granted') { tts = null; fillVoices(); } return false; });
@@ -494,7 +517,8 @@ const TONES = { humor: 'humorístico y con situaciones absurdas', epico: 'épico
 /* límite de violencia según el tono: el épico es para adultos y permite escenas duras */
 const crudo = g => g.tone === 'epico';
 const VIOLENCIA = g => crudo(g)
-  ? `- Violencia cruda, como una película para adultos: heridas, sangre y muertes brutales contadas con impacto y sin suavizar. Cuando el hambre aprieta puede haber canibalismo, y algún tributo acorralado puede decidir quitarse la vida antes que darle al Capitolio su espectáculo: cuéntalo con peso dramático, sin describir el método paso a paso. Úsalo cuando sirva a la historia, no en todos los eventos.`
+  ? `- Gore explícito, como una película de terror para adultos: sangre, mutilaciones y muertes brutales descritas con detalle visual y sin suavizar. Ejemplos del nivel que se busca: un tributo arrastra por la arena la cabeza cortada de su rival como trofeo; otro, enloquecido por el hambre, devora el brazo de un caído; un muto despedaza a alguien delante de su aliado. Que haya al menos una escena así cada día que muera alguien, y que lo macabro también se vea en los vivos (trofeos, restos, canibalismo, locura).
+- Algún tributo acorralado puede decidir quitarse la vida antes que darle al Capitolio su espectáculo: cuéntalo con peso dramático, sin describir el método paso a paso.`
   : '- Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.';
 /* introducción: edición de los juegos, arena del año y, cada 25 ediciones, un Vasallaje con regla especial */
 const ARENAS = [
@@ -531,6 +555,29 @@ const CAPITOL = [
 ];
 const CANON = [10, 50, 74, 75];
 const ORIGINAL = 'Esta edición es original: no menciones ni copies a personajes, vencedores, arenas ni sucesos de los juegos de la saga.';
+/* de vez en cuando un tributo es familia de un protagonista de la saga; [desde, hasta] son las ediciones en que
+   cuadra por edad. La frase sigue a "porque" y no dice si el tributo es chico o chica */
+const LINAJES = [
+  [20, 40, 'sus padres son Coriolanus Snow y Lucy Gray Baird, y fue su primer bebé'],
+  [20, 42, 'sus padres son Coriolanus Snow y Lucy Gray Baird'],
+  [45, 72, 'sus abuelos son Coriolanus Snow y Lucy Gray Baird'],
+  [15, 40, 'Sejanus Plinth, el chico del Capitolio que quiso ser del Distrito 2, era su tío'],
+  [15, 40, 'Lucy Gray Baird, la cantante del Distrito 12 que desapareció tras ganar, es su tía'],
+  [35, 70, 'su abuela es Mags, la legendaria vencedora del Distrito 4'],
+  [55, 80, 'Haymitch Abernathy, el vencedor del Distrito 12, es su tío'],
+  [64, 90, 'su padre es Haymitch Abernathy, el vencedor del Distrito 12, y fue su primer bebé'],
+  [60, 99, 'su abuelo es Beetee, el genio del Distrito 3'],
+  [80, 99, 'Peeta Mellark, el chico del pan, es su tío'],
+  [82, 99, 'Gale Hawthorne es su tío'],
+  [88, 99, 'sus padres son Finnick Odair y Annie Cresta, y fue su primer bebé'],
+  [90, 99, 'su madre es Johanna Mason, la vencedora del Distrito 7'],
+  [93, 99, 'sus padres son Katniss Everdeen y Peeta Mellark, y fue su primer bebé']
+];
+function setupLinaje(g) {
+  const ok = LINAJES.filter(([a, b]) => g.edicion >= a && g.edicion <= b);
+  g.linaje = ok.length && names.length && Math.random() < 0.4 ? { nombre: pick(names), rel: pick(ok)[2] } : null;
+}
+const LINAJE_IA = g => g.linaje ? ` Excepción: ${g.linaje.nombre} es familia de la saga (${g.linaje.rel}).` : '';
 function setupCapitol(g) {
   const pool = shuffle(CAPITOL);
   g.plan.forEach((p, i) => { if (i > 0 && pool.length && Math.random() < 0.65) p.capitol = pool.pop(); });
@@ -540,18 +587,20 @@ function setupIntro(g) {
   do g.edicion = 10 + Math.floor(Math.random() * 90); while (CANON.includes(g.edicion));
   [g.arena, g.arenaLocal] = pick(ARENAS);
   g.vasallaje = g.edicion % 25 === 0 ? pick(QUELLS) : '';
+  setupLinaje(g);
 }
 function localIntro(g) {
   return { titulo: 'Que la suerte esté siempre de vuestra parte', texto: `Han pasado ${g.edicion} años desde la rebelión de los distritos, y el Capitolio sigue cobrándose el precio cada verano. ` +
-    `Este año, ${names.length} tributos entrarán en ${g.arena}.` + (g.vasallaje ? ` Además, es un Vasallaje de los Veinticinco: ${g.vasallaje}.` : '') + ' Solo uno saldrá con vida.', arena: g.arenaLocal };
+    `Este año, ${names.length} tributos entrarán en ${g.arena}.` + (g.vasallaje ? ` Además, es un Vasallaje de los Veinticinco: ${g.vasallaje}.` : '') +
+    (g.linaje ? ` Y todo Panem habla de ${g.linaje.nombre}, porque ${g.linaje.rel}.` : '') + ' Solo uno saldrá con vida.', arena: g.arenaLocal };
 }
 async function genIntro(g) {
   if (sample) {
     try {
       const r = await sample(`Eres el narrador de los Juegos del Hambre en Panem, en un juego de ficción entre amigos. Escribe en español de España la introducción que se lee antes de la cosecha.
 Datos: son los ${g.edicion}.º Juegos del Hambre, ${g.edicion} años después de la rebelión de los distritos. Participan ${names.length} tributos. La arena de este año: ${g.arena}.${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
-Tono: ${TONES[g.tone]}. ${ORIGINAL}
-- "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. No nombres a ningún tributo.
+Tono: ${TONES[g.tone]}. ${ORIGINAL}${LINAJE_IA(g)}
+- "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. ${g.linaje ? `Revela, como la gran noticia del año, que ${g.linaje.nombre} es familia de la saga: di el parentesco exacto (hijo o hija, sobrino o sobrina, nieto o nieta, primogénito o primogénita${genero(g.linaje.nombre) ? `: es ${genero(g.linaje.nombre)}` : ', según parezca por el nombre'}). No nombres a ningún otro tributo.` : 'No nombres a ningún tributo.'}
 - "arena": 4 o 5 frases (máximo 90 palabras) que describan la arena por dentro: cómo es el terreno, dónde está la Cornucopia, el clima, qué recursos hay (agua, comida, refugio) y qué parece peligroso. Que sea vívida y concreta, porque toda la historia ocurrirá allí.
 ${crudo(g) ? 'Puede ser sombría y brutal.' : 'Nada de gore.'}
 Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","texto":"...","arena":"..."}`, { modelTier: 'default' });
@@ -564,7 +613,7 @@ Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","text
 function buildPrompt(g, i) {
   const p = g.plan[i], last = i === g.plan.length - 1;
   return `Eres el narrador de un juego de supervivencia ficticio entre amigos, estilo "simulador de arena". Escribe en español de España, en presente.
-Son los ${g.edicion}.º Juegos del Hambre. Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}. ${ORIGINAL}
+Son los ${g.edicion}.º Juegos del Hambre. Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}. ${ORIGINAL}${LINAJE_IA(g)}${g.linaje && p.alive.includes(g.linaje.nombre) ? ' Ese apellido pesa en la arena: patrocinadores, odios y alianzas por quién es su familia.' : ''}
 La arena de este año: ${g.intro ? g.intro.arena : g.arena}${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
 Usa los lugares de la arena en la historia.
 Vivos al empezar el día: ${p.alive.map(n => tag(g, n)).join(', ')}.
@@ -588,6 +637,7 @@ ${p.capitol ? `HOY EL CAPITOLIO INTERVIENE: ${p.capitol.nombre}. ${p.capitol.int
 - Mezcla alianzas, traiciones, trampas, mutos, robos de provisiones y momentos cómicos. Usa a la mayoría de los vivos.
 - Cada caído cae en un evento propio, contado con detalle: qué ocurre, qué intenta hacer y por qué no lo consigue (otro tributo, un muto, una trampa o la propia arena). Nunca escribas solo que alguien "cae" o "muere" sin contar cómo. Igual con las huidas: si alguien se salva por poco, cuenta cómo.
 - Nadie aparece después de caer.
+- Respeta el género de cada tributo (chico o chica, junto a su nombre) en toda la concordancia: él o ella, solo o sola, herido o herida. Si no se indica, dedúcelo del nombre.
 ${VIOLENCIA(g)}
 - No inventes participantes.
 - Cada evento lleva un "tipo" para ilustrarlo, uno de: ${Object.keys(ART).join(', ')}. Usa "arena" si no encaja ninguno.
@@ -648,7 +698,7 @@ function art(e) {
 
 /* plantillas para cuando no hay IA */
 const T_LIVE = ['{A} encuentra una mochila con agua y galletas.', '{A} y {B} sellan una alianza con un apretón de manos muy serio.', '{A} intenta pescar con las manos durante una hora. Sin éxito.', '{A} se esconde en lo alto de un árbol y el sueño le vence.', '{A} le roba las provisiones a {B} mientras duerme.', '{A} construye un refugio sorprendentemente cómodo.', '{A} y {B} discuten sobre quién vigila primero. Nadie vigila.', '{A} recibe un paquete de un patrocinador: un bocadillo de tortilla.'];
-const T_KILL = ['{B} llevaba desde el amanecer escondido junto al río; cuando {A} se agacha a beber, le sorprende en una emboscada sin escapatoria.', '{A} pisa una trampa que había preparado {B}: una red le eleva entre los árboles y, cuando por fin consigue cortarla, ya es tarde.', '{A} se adentra en la niebla siguiendo una voz que suena igual que la de su familia. Es un truco del Capitolio, y no vuelve.', '{B} y {A} se enfrentan en un duelo al amanecer; {A} lleva ventaja hasta que resbala en el barro en el peor momento.', '{A} trepa por un barranco para coger fruta, la roca cede bajo sus manos y no hay nada a lo que agarrarse.'];
+const T_KILL = ['{B} llevaba desde el amanecer al acecho junto al río; cuando {A} se agacha a beber, le sorprende en una emboscada sin escapatoria.', '{A} pisa una trampa que había preparado {B}: una red le eleva entre los árboles y, cuando por fin consigue cortarla, ya es tarde.', '{A} se adentra en la niebla siguiendo una voz que suena igual que la de su familia. Es un truco del Capitolio, y no vuelve.', '{B} y {A} se enfrentan en un duelo al amanecer; {A} lleva ventaja hasta que resbala en el barro en el peor momento.', '{A} trepa por un barranco para coger fruta, la roca cede bajo sus manos y no hay nada a lo que agarrarse.'];
 /* habilidad (vivos) y arma (cuando caen ante alguien) de cada distrito, para las plantillas sin IA */
 const D_LIVE = {
   1: '{A}, del Distrito 1, presume de su cuchillo nuevo delante de todos.', 2: '{A}, del Distrito 2, practica lanzando lanzas contra un árbol. Acierta todas.',
