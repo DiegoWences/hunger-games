@@ -79,7 +79,7 @@ button:disabled{opacity:.45;cursor:default}
     <label>Tono
       <select id="toneSel">
         <option value="humor">Humor y situaciones absurdas</option>
-        <option value="epico">Épico y dramático</option>
+        <option value="epico">Épico y dramático (+18)</option>
         <option value="caos">Caos total</option>
       </select>
     </label>
@@ -382,6 +382,8 @@ function fillVoices() {
 $('voiceSel').onchange = () => { opts.narrator = $('voiceSel').value; syncOpts(); };
 $('voiceTest').onclick = () => { audio(); opts.narrator = $('voiceSel').value; stopVoice(); say('Bienvenidos a los Juegos del Hambre. Y que la suerte esté siempre de vuestra parte.', [], true); };
 try { speechSynthesis.onvoiceschanged = () => { if (!tts) fillVoices(); }; } catch (e) {}
+/* presentación del narrador entre dos intervenciones */
+const reply = (prev, quien) => `Y ${quien} dice:`;
 /* devuelve true si ha hablado de verdad; el narrador con la voz elegida y cada personaje con otra */
 function say(text, dialogo = [], force = false) {
   if (!opts.voice && !force) return Promise.resolve(false);
@@ -398,12 +400,12 @@ function say(text, dialogo = [], force = false) {
       vo[quien] = others.map((_, k) => others[(start + k) % others.length]).find(v => !taken.includes(v)) || others[start];
     }
     dialogo.forEach((l, i) => {
-      if (i > 0) lines.push({ text: `Entonces es ${l.quien} quien responde:`, voice: narr, language: es });
+      if (i > 0) lines.push({ text: reply(dialogo[i - 1].quien, l.quien), voice: narr, language: es });
       lines.push({ text: l.dice, voice: vo[l.quien], language: es });
     });
     return tts.speak(lines, { language: es }).then(() => true, e => { if (e && e.code === 'not_granted') { tts = null; fillVoices(); } return false; });
   }
-  if (dialogo.length) text += ' ' + dialogo.map((l, i) => `${i ? `Entonces es ${l.quien} quien responde:` : `${l.quien} dice:`} ${l.dice}`).join(' ');
+  if (dialogo.length) text += ' ' + dialogo.map((l, i) => `${i ? reply(dialogo[i - 1].quien, l.quien) : `${l.quien} dice:`} ${l.dice}`).join(' ');
   if (window.speechSynthesis) return new Promise(res => {
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'es-ES';
@@ -489,6 +491,11 @@ function planGame(list, days) {
 
 /* ---------- generación de un día ---------- */
 const TONES = { humor: 'humorístico y con situaciones absurdas', epico: 'épico y dramático, como un tráiler', caos: 'caótico, surrealista y muy imprevisible' };
+/* límite de violencia según el tono: el épico es para adultos y permite escenas duras */
+const crudo = g => g.tone === 'epico';
+const VIOLENCIA = g => crudo(g)
+  ? `- Violencia cruda, como una película para adultos: heridas, sangre y muertes brutales contadas con impacto y sin suavizar. Cuando el hambre aprieta puede haber canibalismo, y algún tributo acorralado puede decidir quitarse la vida antes que darle al Capitolio su espectáculo: cuéntalo con peso dramático, sin describir el método paso a paso. Úsalo cuando sirva a la historia, no en todos los eventos.`
+  : '- Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.';
 /* introducción: edición de los juegos, arena del año y, cada 25 ediciones, un Vasallaje con regla especial */
 const ARENAS = [
   ['un bosque inmenso con un lago en el centro', 'Un bosque de pinos altísimos rodea un lago de agua oscura. La Cornucopia brilla en una pradera junto a la orilla, a la vista de todos. Hay agua de sobra y caza pequeña, pero los árboles son tan densos que nadie ve a quien se acerca, y de noche hace un frío que corta.'],
@@ -522,12 +529,15 @@ const CAPITOL = [
   { nombre: 'El banquete', tipo: 'patrocinador', intro: 'Trompetas en el cielo: el Capitolio anuncia un banquete en la Cornucopia, con una mochila para cada tributo con lo que más necesita. Es una invitación… y una trampa.',
     kill: '{A} corre hacia la Cornucopia a por su mochila y alguien le estaba esperando escondido dentro.', save: ['{A} agarra su mochila en plena carrera y desaparece entre los árboles antes de que nadie reaccione.', '{A} no se acerca: desde lejos ve la trampa y decide que su mochila puede esperar.'] }
 ];
+const CANON = [10, 50, 74, 75];
+const ORIGINAL = 'Esta edición es original: no menciones ni copies a personajes, vencedores, arenas ni sucesos de los juegos de la saga.';
 function setupCapitol(g) {
   const pool = shuffle(CAPITOL);
   g.plan.forEach((p, i) => { if (i > 0 && pool.length && Math.random() < 0.65) p.capitol = pool.pop(); });
 }
 function setupIntro(g) {
-  g.edicion = 10 + Math.floor(Math.random() * 90);
+  /* ediciones que ya cuenta la saga: nunca salen */
+  do g.edicion = 10 + Math.floor(Math.random() * 90); while (CANON.includes(g.edicion));
   [g.arena, g.arenaLocal] = pick(ARENAS);
   g.vasallaje = g.edicion % 25 === 0 ? pick(QUELLS) : '';
 }
@@ -540,10 +550,10 @@ async function genIntro(g) {
     try {
       const r = await sample(`Eres el narrador de los Juegos del Hambre en Panem, en un juego de ficción entre amigos. Escribe en español de España la introducción que se lee antes de la cosecha.
 Datos: son los ${g.edicion}.º Juegos del Hambre, ${g.edicion} años después de la rebelión de los distritos. Participan ${names.length} tributos. La arena de este año: ${g.arena}.${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
-Tono: ${TONES[g.tone]}.
+Tono: ${TONES[g.tone]}. ${ORIGINAL}
 - "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. No nombres a ningún tributo.
 - "arena": 4 o 5 frases (máximo 90 palabras) que describan la arena por dentro: cómo es el terreno, dónde está la Cornucopia, el clima, qué recursos hay (agua, comida, refugio) y qué parece peligroso. Que sea vívida y concreta, porque toda la historia ocurrirá allí.
-Nada de gore.
+${crudo(g) ? 'Puede ser sombría y brutal.' : 'Nada de gore.'}
 Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","texto":"...","arena":"..."}`, { modelTier: 'default' });
       const j = parseJSON(r.text);
       if (j && j.texto) return { titulo: String(j.titulo || ''), texto: String(j.texto), arena: String(j.arena || g.arenaLocal) };
@@ -554,7 +564,7 @@ Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","text
 function buildPrompt(g, i) {
   const p = g.plan[i], last = i === g.plan.length - 1;
   return `Eres el narrador de un juego de supervivencia ficticio entre amigos, estilo "simulador de arena". Escribe en español de España, en presente.
-Son los ${g.edicion}.º Juegos del Hambre. Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}.
+Son los ${g.edicion}.º Juegos del Hambre. Día ${p.day} de ${g.plan.length}. Tono: ${TONES[g.tone]}. ${ORIGINAL}
 La arena de este año: ${g.intro ? g.intro.arena : g.arena}${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
 Usa los lugares de la arena en la historia.
 Vivos al empezar el día: ${p.alive.map(n => tag(g, n)).join(', ')}.
@@ -578,7 +588,7 @@ ${p.capitol ? `HOY EL CAPITOLIO INTERVIENE: ${p.capitol.nombre}. ${p.capitol.int
 - Mezcla alianzas, traiciones, trampas, mutos, robos de provisiones y momentos cómicos. Usa a la mayoría de los vivos.
 - Cada caído cae en un evento propio, contado con detalle: qué ocurre, qué intenta hacer y por qué no lo consigue (otro tributo, un muto, una trampa o la propia arena). Nunca escribas solo que alguien "cae" o "muere" sin contar cómo. Igual con las huidas: si alguien se salva por poco, cuenta cómo.
 - Nadie aparece después de caer.
-- Nada de gore ni detalles sangrientos: tono de juego, como una película para todos los públicos.
+${VIOLENCIA(g)}
 - No inventes participantes.
 - Cada evento lleva un "tipo" para ilustrarlo, uno de: ${Object.keys(ART).join(', ')}. Usa "arena" si no encaja ninguno.
 - De vez en cuando (en 1 de cada 3 o 4 eventos) añade un "dialogo" breve entre los implicados: 2 o 3 intervenciones de máximo 15 palabras cada una, que muestren su personalidad y su distrito (pactos, amenazas, bromas, despedidas). Solo hablan tributos vivos en ese momento. En los demás eventos omite "dialogo".
