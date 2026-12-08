@@ -3,7 +3,8 @@ export const S = {
   names: [],          // tributos de la preparación
   genders: {},        // género elegido a mano: { nombre: 'chico' | 'chica' }
   game: null,         // partida en curso
-  sample: null,       // función que pide texto a la IA (null = modo sin IA)
+  sample: null,       // IA de claude.ai (window.claude): recibe el prompt ya montado
+  servidorIA: false,  // IA a través del servidor (server/story.js monta el prompt)
   tts: null,          // voces de Claude (claude.ai)
   az: null,           // lista de voces de Azure (servidor local)
   annTok: 0,          // se incrementa para cancelar la locución en curso

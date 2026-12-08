@@ -16,7 +16,7 @@ try {
 export const PORT = +process.env.PORT || 8080;
 
 /* Claude */
-export const MODEL = process.env.ARENA_MODEL || 'claude-opus-5';
+export const MODEL = process.env.ARENA_MODEL || 'claude-opus-5-5';
 export const EFFORT = process.env.ARENA_EFFORT || 'medium';
 export const MAX_TOKENS = 16000;
 export const HAS_KEY = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);

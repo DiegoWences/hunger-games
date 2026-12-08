@@ -1,7 +1,9 @@
-/* Todos los prompts que se envían a la IA. Las respuestas se procesan en game/generate.js */
+/* Todos los prompts que se envían a la IA. Funciones puras: las usan la página (claude.ai) y el servidor (server/story.js).
+   Las respuestas se procesan en game/generate.js */
 import { DISTRICTS } from './constants/districts.js';
 import { ART } from './constants/illustrations.js';
-import { genero } from './gender.js';
+/* género de cada tributo ('chico', 'chica' o ''), calculado en la página al empezar la partida (g.generos) */
+const gen = (g, n) => (g.generos && g.generos[n]) || '';
 
 /* tono elegido en la preparación (los valores son los del <select id="toneSel">) */
 export const TONES = { humor: 'humorístico y con situaciones absurdas', epico: 'épico y dramático, como un tráiler', caos: 'caótico, surrealista y muy imprevisible' };
@@ -14,14 +16,14 @@ const VIOLENCIA = g => crudo(g)
 const ORIGINAL = 'Esta edición es original: no menciones ni copies a personajes, vencedores, arenas ni sucesos de los juegos de la saga.';
 const LINAJE_IA = g => g.linaje ? ` Excepción: ${g.linaje.nombre} es familia de la saga (${g.linaje.rel}).` : '';
 /* "Ana (chica, Distrito 3)" */
-const tag = (g, n) => `${n} (${genero(n) ? genero(n) + ', ' : ''}Distrito ${g.district[n]})`;
+const tag = (g, n) => `${n} (${gen(g, n) ? gen(g, n) + ', ' : ''}Distrito ${g.district[n]})`;
 
 /* introducción del año: devuelve {"titulo","texto","arena"} */
 export function promptIntro(g, nTributos) {
   return `Eres el narrador de los Juegos del Hambre en Panem, en un juego de ficción entre amigos. Escribe en español de España la introducción que se lee antes de la cosecha.
 Datos: son los ${g.edicion}.º Juegos del Hambre, ${g.edicion} años después de la rebelión de los distritos. Participan ${nTributos} tributos. La arena de este año: ${g.arena}.${g.vasallaje ? ` Es un Vasallaje de los Veinticinco, con una regla especial: ${g.vasallaje}.` : ''}
 Tono: ${TONES[g.tone]}. ${ORIGINAL}${LINAJE_IA(g)}
-- "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. ${g.linaje ? `Revela, como la gran noticia del año, que ${g.linaje.nombre} es familia de la saga: di el parentesco exacto (hijo o hija, sobrino o sobrina, nieto o nieta, primogénito o primogénita${genero(g.linaje.nombre) ? `: es ${genero(g.linaje.nombre)}` : ', según parezca por el nombre'}). No nombres a ningún otro tributo.` : 'No nombres a ningún tributo.'}
+- "texto": 3 o 4 frases (máximo 70 palabras) sobre el año, el ambiente en Panem y en el Capitolio, y una pista inquietante sobre la arena. ${g.linaje ? `Revela, como la gran noticia del año, que ${g.linaje.nombre} es familia de la saga: di el parentesco exacto (hijo o hija, sobrino o sobrina, nieto o nieta, primogénito o primogénita${gen(g, g.linaje.nombre) ? `: es ${gen(g, g.linaje.nombre)}` : ', según parezca por el nombre'}). No nombres a ningún otro tributo.` : 'No nombres a ningún tributo.'}
 - "arena": 4 o 5 frases (máximo 90 palabras) que describan la arena por dentro: cómo es el terreno, dónde está la Cornucopia, el clima, qué recursos hay (agua, comida, refugio) y qué parece peligroso. Que sea vívida y concreta, porque toda la historia ocurrirá allí.
 ${crudo(g) ? 'Puede ser sombría y brutal.' : 'Nada de gore.'}
 Devuelve SOLO JSON, sin texto alrededor: {"titulo":"frase corta y solemne","texto":"...","arena":"..."}`;

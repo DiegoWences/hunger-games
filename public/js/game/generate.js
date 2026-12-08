@@ -1,8 +1,7 @@
 /* Generación del texto: con la IA (prompts.js) o, si no hay, con las plantillas locales */
 import { shuffle, pick, parseJSON } from '../util.js';
 import { S } from '../state.js';
-import { sinIA } from '../ai.js';
-import { promptIntro, promptDia } from '../prompts.js';
+import { sinIA, hayIA, pedirIA } from '../ai.js';
 import { CAREER } from '../constants/districts.js';
 import { ART } from '../constants/illustrations.js';
 import { T_LIVE, T_KILL, D_LIVE, D_WEAPON, T_TALK, CHARLAS } from '../constants/templates.js';
@@ -14,10 +13,9 @@ function localIntro(g) {
     (g.linaje ? ` Y todo Panem habla de ${g.linaje.nombre}, porque ${g.linaje.rel}.` : '') + ' Solo uno saldrá con vida.', arena: g.arenaLocal };
 }
 export async function genIntro(g) {
-  if (S.sample) {
+  if (hayIA()) {
     try {
-      const r = await S.sample(promptIntro(g, S.names.length), { modelTier: 'default' });
-      const j = parseJSON(r.text);
+      const j = parseJSON(await pedirIA('intro', g));
       if (j && j.texto) return { titulo: String(j.titulo || ''), texto: String(j.texto), arena: String(j.arena || g.arenaLocal) };
     } catch (e) {}
   }
@@ -71,10 +69,9 @@ function localDay(g, i) {
   return { titulo: p.capitol ? p.capitol.nombre : p.victims.length ? 'La arena se cobra su precio' : 'Un día de calma tensa', eventos: ev, resumen: '' };
 }
 async function genDay(g, i) {
-  if (S.sample) {
+  if (hayIA()) {
     try {
-      const r = await S.sample(promptDia(g, i), { modelTier: 'default' });
-      const day = fixDay(parseJSON(r.text), g.plan[i]);
+      const day = fixDay(parseJSON(await pedirIA('dia', g, i)), g.plan[i]);
       if (day.eventos.length) { g.summary = ((g.summary || '') + ' ' + `Día ${i + 1}: ` + day.resumen).trim().slice(-1500); return day; }
     } catch (e) {
       if (e && e.code === 'not_granted') sinIA();

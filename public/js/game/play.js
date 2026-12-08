@@ -9,13 +9,16 @@ import { bgMusic, startFinale, stopFinale, timeMemo, hayFinal } from '../audio/m
 import { say, stopVoice } from '../voice/narrator.js';
 import { planGame, autoDays, setupIntro, setupCapitol } from './plan.js';
 import { genIntro, ensure } from './generate.js';
+import { genero } from '../gender.js';
 
 export function empezar(names, daysSel, tone) {
   const days = daysSel === 'auto' ? autoDays(names.length) : +daysSel;
   const { plan, winner } = planGame(names, days);
   /* cosecha: distrito al azar para cada tributo, nuevo en cada partida */
   const district = Object.fromEntries(names.map(n => [n, 1 + Math.floor(Math.random() * 12)]));
-  const g = S.game = { plan, winner, district, tone, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'intro', dead: new Set() };
+  /* el género de cada uno queda fijado al empezar; los prompts lo usan para concordar (él/ella) */
+  const generos = Object.fromEntries(names.map(n => [n, genero(n)]));
+  const g = S.game = { plan, winner, district, generos, tone, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'intro', dead: new Set() };
   setupIntro(g, names); setupCapitol(g);
   g.introP = genIntro(g).then(intro => { g.intro = intro; if (S.game === g) render(); });
   ensure(g, 0);

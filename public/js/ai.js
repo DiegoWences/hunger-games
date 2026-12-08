@@ -1,14 +1,37 @@
-/* Conexión con la IA y las voces: claude.ai (window.claude) o el servidor local (server/). Sin ninguno, modo sin IA */
+/* Conexión con la IA y las voces: claude.ai (window.claude) o el servidor (server/). Sin ninguno, modo sin IA */
 import { $ } from './util.js';
 import { S } from './state.js';
+import { promptIntro, promptDia } from './prompts.js';
 import { cargarVocesAzure } from './voice/azure.js';
 import { fillVoices } from './voice/selector.js';
 
 const chip = () => $('aiChip');
 function marcar(on) { chip().textContent = on ? 'IA conectada' : 'Modo sin IA'; chip().classList.toggle('on', on); }
 
+export const hayIA = () => !!(S.sample || S.servidorIA);
+
 /* si la IA deja de estar disponible a mitad de partida */
-export function sinIA() { S.sample = null; marcar(false); }
+export function sinIA() { S.sample = null; S.servidorIA = false; marcar(false); }
+
+/* lo que el servidor necesita para montar el prompt él mismo (server/story.js): solo datos de la partida, nunca texto libre */
+const datosPartida = g => ({
+  tone: g.tone, edicion: g.edicion, arena: g.arena, vasallaje: g.vasallaje, linaje: g.linaje, winner: g.winner,
+  district: g.district, generos: g.generos, summary: g.summary, introArena: g.intro ? g.intro.arena : '',
+  plan: g.plan.map(p => ({ day: p.day, alive: p.alive, victims: p.victims, capitol: p.capitol ? p.capitol.nombre : '' })),
+});
+
+/* texto de la IA para la introducción (kind 'intro') o para el día i (kind 'dia').
+   En claude.ai el prompt se monta aquí; con el servidor, lo monta él a partir de los datos */
+export async function pedirIA(kind, g, i) {
+  if (S.sample) {
+    const prompt = kind === 'intro' ? promptIntro(g, Object.keys(g.district).length) : promptDia(g, i);
+    return (await S.sample(prompt, { modelTier: 'default' })).text;
+  }
+  const r = await fetch('/api/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, i, game: datosPartida(g) }) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j.text;
+}
 
 export function conectar() {
   if (window.claude && claude.use) {
@@ -17,14 +40,8 @@ export function conectar() {
   } else if (location.protocol.startsWith('http')) {
     fetch('/api/status').then(r => r.json()).then(s => {
       if (s.azure) cargarVocesAzure().then(ok => { if (ok) fillVoices(); });
-      if (!s.ai) { marcar(false); return; }
-      S.sample = async prompt => {
-        const r = await fetch('/api/sample', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt }) });
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.error || r.status);
-        return { text: j.text };
-      };
-      marcar(true);
+      S.servidorIA = !!s.ai;
+      marcar(!!s.ai);
     }).catch(() => marcar(false));
   } else marcar(false);
 }

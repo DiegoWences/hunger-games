@@ -6,6 +6,7 @@ import { PORT, MODEL, EFFORT, AZURE, AZ_REGION, AZ_VOICE_RE, TTS_MAX_CHARS, MAX_
 import { client, sample } from './claude.js';
 import * as azure from './azure.js';
 import { checkOrigin, rateLimit, spendDaily } from './limits.js';
+import { buildPrompt } from './story.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
@@ -54,8 +55,8 @@ const routes = {
     if (!client) throw Object.assign(new Error('Falta ANTHROPIC_API_KEY en .env'), { status: 503 });
     checkOrigin(req);
     rateLimit(req, 'sample');
-    const { prompt } = await readBody(req);
-    if (typeof prompt !== 'string' || !prompt) throw Object.assign(new Error('prompt vacío'), { status: 400 });
+    /* la página manda los datos de la partida, no el prompt: lo monta el servidor (story.js) */
+    const prompt = buildPrompt(await readBody(req));
     spendDaily('sample', 1);
     const t0 = Date.now();
     const text = await sample(prompt);
