@@ -19,13 +19,14 @@ export const ART = {
   arena: '<path d="M14 30c26 4 50 6 74 6M14 30c16 30 42 56 74 58"/><ellipse cx="88" cy="62" rx="13" ry="26"/><path d="M40 36c6 14 10 28 8 42M62 36c6 16 8 32 4 48"/><circle class="a" cx="106" cy="98" r="6"/><rect class="a" x="80" y="94" width="14" height="12" rx="2"/>'
 };
 /* si la IA no da tipo (o no hay IA), se deduce del texto; el orden importa */
+/* palabras que eligen la ilustración de un evento, en español y en inglés */
 export const TIPO_RE = [
-  ['victoria', /victoria|último en pie|vencedor|corona/i], ['patrocinador', /patrocinador|paracaídas|regalo del cielo/i],
-  ['muto', /muto|lobo|víspula|enjambre|monos|bestia|criatura/i], ['rayo', /rayo|tormenta|relámpago/i],
-  ['trampa', /trampa|cepo|lazo|red\b/i], ['emboscada', /emboscada|acecha|traiciona|rompe la promesa|camufla|\bsorprende\b|escondid|agazapad/i],
-  ['duelo', /duelo|lucha|pelea|combate|espada|enfrenta|lanza|flecha|arco|tridente|hacha|hoz|cuchillo/i], ['niebla', /niebla|bruma/i],
-  ['caida', /barranco|precipicio|acantilado|resbala|cae por/i], ['fuego', /fuego|hoguera|incendio|llamas|quema/i],
-  ['robo', /roba|robo|hurta|birla|saquea/i], ['provisiones', /mochila|provisiones|comida|galletas|bocadillo|botiquín|suministro|fruta|bayas|trigo|festín/i], ['agua', /río|agua|lago|pesca|nada|arroyo/i],
-  ['refugio', /refugio|cabaña|tienda|cueva|construye/i], ['descanso', /duerme|dormid|sueño|descansa|vigila|noche/i],
-  ['alianza', /alianza|alía|aliad|pacto|equipo|juntos/i]
+  ['victoria', /victoria|último en pie|vencedor|corona|victory|last one standing|victor|crown/i], ['patrocinador', /patrocinador|paracaídas|regalo del cielo|sponsor|parachute|gift from the sky/i],
+  ['muto', /muto|lobo|víspula|enjambre|monos|bestia|criatura|mutt|wolf|wolves|tracker jacker|swarm|monkeys|beast|creature/i], ['rayo', /rayo|tormenta|relámpago|lightning|storm|thunder/i],
+  ['trampa', /trampa|cepo|lazo|red\b|trap|snare|noose|net/i], ['emboscada', /emboscada|acecha|traiciona|rompe la promesa|camufla|\bsorprende\b|escondid|agazapad|ambush|lurk|betray|breaks the promise|camouflag|by surprise|hidden|crouch/i],
+  ['duelo', /duelo|lucha|pelea|combate|espada|enfrenta|lanza|flecha|arco|tridente|hacha|hoz|cuchillo|duel|fight|combat|sword|faces off|spear|arrow|bow|trident|axe|sickle|knife/i], ['niebla', /niebla|bruma|fog|mist/i],
+  ['caida', /barranco|precipicio|acantilado|resbala|cae por|ravine|cliff|precipice|slips|falls into/i], ['fuego', /fuego|hoguera|incendio|llamas|quema|fire|bonfire|blaze|flames|burn/i],
+  ['robo', /roba|robo|hurta|birla|saquea|steal|stole|theft|loot/i], ['provisiones', /mochila|provisiones|comida|galletas|bocadillo|botiquín|suministro|fruta|bayas|trigo|festín|backpack|supplies|food|crackers|sandwich|first-aid|fruit|berries|wheat|feast/i], ['agua', /río|agua|lago|pesca|nada|arroyo|river|water|lake|fish|swim|stream/i],
+  ['refugio', /refugio|cabaña|tienda|cueva|construye|shelter|hut|tent|cave|builds/i], ['descanso', /duerme|dormid|sueño|descansa|vigila|noche|sleep|asleep|rest|keeps? watch|night/i],
+  ['alianza', /alianza|alía|aliad|pacto|equipo|juntos|alliance|allies|ally|pact|team|together/i]
 ];

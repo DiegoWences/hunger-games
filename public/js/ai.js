@@ -2,11 +2,18 @@
 import { $ } from './util.js';
 import { S } from './state.js';
 import { promptIntro, promptDia } from './prompts.js';
+import { t } from './i18n.js';
 import { cargarVocesAzure } from './voice/azure.js';
 import { fillVoices } from './voice/selector.js';
 
-const chip = () => $('aiChip');
-function marcar(on) { chip().textContent = on ? 'IA conectada' : 'Modo sin IA'; chip().classList.toggle('on', on); }
+/* estado del chip: null mientras conecta, true con IA, false sin IA; se repinta al cambiar de idioma */
+let estado = null;
+export function pintarChip() {
+  const chip = $('aiChip');
+  chip.textContent = t(estado === null ? 'aiConnecting' : estado ? 'aiOn' : 'aiOff');
+  chip.classList.toggle('on', !!estado);
+}
+function marcar(on) { estado = on; pintarChip(); }
 
 export const hayIA = () => !!(S.sample || S.servidorIA);
 
@@ -15,7 +22,7 @@ export function sinIA() { S.sample = null; S.servidorIA = false; marcar(false); 
 
 /* lo que el servidor necesita para montar el prompt él mismo (server/story.js): solo datos de la partida, nunca texto libre */
 const datosPartida = g => ({
-  tone: g.tone, edicion: g.edicion, arena: g.arena, vasallaje: g.vasallaje, linaje: g.linaje, winner: g.winner,
+  lang: g.lang, tone: g.tone, edicion: g.edicion, arena: g.arena, vasallaje: g.vasallaje, linaje: g.linaje, winner: g.winner,
   district: g.district, generos: g.generos, summary: g.summary, introArena: g.intro ? g.intro.arena : '',
   plan: g.plan.map(p => ({ day: p.day, alive: p.alive, victims: p.victims, capitol: p.capitol ? p.capitol.nombre : '' })),
 });
@@ -39,6 +46,7 @@ export function conectar() {
     claude.use('tts').then(t => { S.tts = t; fillVoices(); }).catch(() => {});
   } else if (location.protocol.startsWith('http')) {
     fetch('/api/status').then(r => r.json()).then(s => {
+      S.azure = !!s.azure;
       if (s.azure) cargarVocesAzure().then(ok => { if (ok) fillVoices(); });
       S.servidorIA = !!s.ai;
       marcar(!!s.ai);

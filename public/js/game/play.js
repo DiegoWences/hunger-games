@@ -10,6 +10,7 @@ import { say, stopVoice } from '../voice/narrator.js';
 import { planGame, autoDays, setupIntro, setupCapitol } from './plan.js';
 import { genIntro, ensure } from './generate.js';
 import { genero } from '../gender.js';
+import { lang, t } from '../i18n.js';
 
 export function empezar(names, daysSel, tone) {
   const days = daysSel === 'auto' ? autoDays(names.length) : +daysSel;
@@ -18,7 +19,8 @@ export function empezar(names, daysSel, tone) {
   const district = Object.fromEntries(names.map(n => [n, 1 + Math.floor(Math.random() * 12)]));
   /* el género de cada uno queda fijado al empezar; los prompts lo usan para concordar (él/ella) */
   const generos = Object.fromEntries(names.map(n => [n, genero(n)]));
-  const g = S.game = { plan, winner, district, generos, tone, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'intro', dead: new Set() };
+  /* la partida entera va en el idioma con el que empieza (el selector se bloquea mientras dura) */
+  const g = S.game = { lang: lang(), plan, winner, district, generos, tone, summary: '', days: [], ready: [], d: 0, e: -1, phase: 'intro', dead: new Set() };
   setupIntro(g, names); setupCapitol(g);
   g.introP = genIntro(g).then(intro => { g.intro = intro; if (S.game === g) render(); });
   ensure(g, 0);
@@ -32,10 +34,10 @@ function announce(g) {
   let text = '', kills = 0, dialogo = [];
   if (g.phase === 'intro') text = g.intro ? g.intro.texto : '';
   else if (g.phase === 'arena') text = g.intro.arena;
-  else if (g.phase === 'reaping') text = 'Que empiecen los juegos del hambre.';
-  else if (g.phase === 'win') text = `${g.winner} gana la arena.`;
-  else if (g.phase === 'cannon') { const v = g.plan[g.d].victims; kills = v.length; text = v.length ? `Caídos del día ${g.d + 1}: ${v.join(', ')}.` : 'Hoy no ha caído nadie.'; }
-  else if (day && g.e >= 0) { const ev = day.eventos[g.e]; text = ev.texto; dialogo = ev.dialogo || []; kills = ev.caidos.length; if (g.e === 0) text = `Día ${g.d + 1}. ${day.titulo}. ${text}`; }
+  else if (g.phase === 'reaping') text = t('sayBegin');
+  else if (g.phase === 'win') text = t('sayWinner', g.winner);
+  else if (g.phase === 'cannon') { const v = g.plan[g.d].victims; kills = v.length; text = v.length ? t('sayFallen', g.d + 1, v.join(', ')) : t('nobodyToday'); }
+  else if (day && g.e >= 0) { const ev = day.eventos[g.e]; text = ev.texto; dialogo = ev.dialogo || []; kills = ev.caidos.length; if (g.e === 0) text = t('sayDay', g.d + 1, day.titulo, text); }
   stopVoice();
   if (g.phase === 'win') { if (!hayFinal()) startFinale(); } else stopFinale();
   if (!text) return;
@@ -65,49 +67,49 @@ export function render() {
   const day = g.ready[g.d], dead = deadUntil(g);
   bgMusic(BG_PHASES.includes(g.phase));
   document.querySelector('.dayhead').hidden = ['win', 'reaping', 'intro', 'arena'].includes(g.phase);
-  $('dayNum').textContent = `Día ${g.d + 1}`;
+  $('dayNum').textContent = t('day', g.d + 1);
   $('dayTitle').textContent = g.phase === 'win' ? '' : (day ? day.titulo : '');
   $('strip').innerHTML = S.names.map(n => av(n, dead.has(n) ? 'dead' : '', g.district[n])).join('');
   const log = $('log'), stage = $('stage');
   log.hidden = g.phase !== 'events';
   if (g.phase === 'intro') {
     stage.innerHTML = g.intro
-      ? `<div class="intro"><small>Los ${g.edicion}.º Juegos del Hambre${g.vasallaje ? ' · Vasallaje de los Veinticinco' : ''}</small><h2>${esc(g.intro.titulo)}</h2><p>${esc(g.intro.texto)}</p></div>`
-      : '<div class="now wait">El Capitolio prepara los juegos…</div>';
+      ? `<div class="intro"><small>${t('edition', g.edicion, !!g.vasallaje)}</small><h2>${esc(g.intro.titulo)}</h2><p>${esc(g.intro.texto)}</p></div>`
+      : `<div class="now wait">${t('preparing')}</div>`;
   } else if (g.phase === 'arena') {
-    stage.innerHTML = `<div class="intro arena-desc">${art({ tipo: 'arena' })}<div><small>La arena de este año</small><p>${esc(g.intro.arena)}</p></div></div>`;
+    stage.innerHTML = `<div class="intro arena-desc">${art({ tipo: 'arena' })}<div><small>${t('thisArena')}</small><p>${esc(g.intro.arena)}</p></div></div>`;
   } else if (g.phase === 'reaping') {
     const by = {};
     for (const n of S.names) (by[g.district[n]] ||= []).push(n);
-    stage.innerHTML = `<div class="reap"><h2>La cosecha</h2><div class="reap-grid">${Object.keys(by).sort((a, b) => a - b).map(d =>
-      `<div class="dist${CAREER.has(+d) ? ' career' : ''}"><small>Distrito ${d} · ${DISTRICTS[d][0]}</small>${by[d].map(n => `<span>${av(n)}<b title="${esc(n)}">${esc(n)}</b></span>`).join('')}</div>`).join('')}</div></div>`;
+    stage.innerHTML = `<div class="reap"><h2>${t('reaping')}</h2><div class="reap-grid">${Object.keys(by).sort((a, b) => a - b).map(d =>
+      `<div class="dist${CAREER.has(+d) ? ' career' : ''}"><small>${t('district', d)} · ${DISTRICTS[g.lang][d][0]}</small>${by[d].map(n => `<span>${av(n)}<b title="${esc(n)}">${esc(n)}</b></span>`).join('')}</div>`).join('')}</div></div>`;
   } else if (g.phase === 'win') {
     const fallen = g.plan.flatMap((p, i) => p.victims.map(n => ({ n, d: i + 1 })));
-    stage.innerHTML = `<div class="final"><div class="winner">${av(g.winner)}<div class="big">${esc(g.winner)}</div><p>Del Distrito ${g.district[g.winner]}, gana la arena tras ${g.plan.length} días. Que la suerte te acompañe en la revancha.</p></div>` +
-      `<div class="memo"><h2>En memoria de los caídos</h2><div class="memo-list">${fallen.map(f =>
-        `<span>${av(f.n, 'dead')}<b title="${esc(f.n)}">${esc(f.n)}</b><small>Día ${f.d}</small></span>`).join('')}</div></div></div>`;
+    stage.innerHTML = `<div class="final"><div class="winner">${av(g.winner)}<div class="big">${esc(g.winner)}</div><p>${t('winnerText', g.district[g.winner], g.plan.length)}</p></div>` +
+      `<div class="memo"><h2>${t('memo')}</h2><div class="memo-list">${fallen.map(f =>
+        `<span>${av(f.n, 'dead')}<b title="${esc(f.n)}">${esc(f.n)}</b><small>${t('day', f.d)}</small></span>`).join('')}</div></div></div>`;
     timeMemo();
   } else if (g.phase === 'cannon') {
     const v = g.plan[g.d].victims;
-    stage.innerHTML = `<div class="now cannon" style="display:block"><div class="big">${v.length ? (v.length === 1 ? 'Un cañonazo' : v.length + ' cañonazos') : 'Silencio en la arena'}</div>` +
-      (v.length ? `<div class="fallen">${v.map(n => `<span>${av(n, 'dead')}${esc(n)}</span>`).join('')}</div>` : '<p style="color:var(--mut);margin:.5em 0 0">Hoy no ha caído nadie.</p>') + '</div>';
+    stage.innerHTML = `<div class="now cannon" style="display:block"><div class="big">${v.length ? t('cannons', v.length) : t('silence')}</div>` +
+      (v.length ? `<div class="fallen">${v.map(n => `<span>${av(n, 'dead')}${esc(n)}</span>`).join('')}</div>` : `<p style="color:var(--mut);margin:.5em 0 0">${t('nobodyToday')}</p>`) + '</div>';
   } else if (!day || g.e < 0) {
     log.innerHTML = '';
-    stage.innerHTML = `<div class="now wait">${day ? 'Pulsa siguiente para empezar el día.' : 'La IA está escribiendo el día ' + (g.d + 1) + '…'}</div>`;
+    stage.innerHTML = `<div class="now wait">${day ? t('pressNext') : t('writing', g.d + 1)}</div>`;
   } else {
     const ev = day.eventos;
     log.innerHTML = ev.slice(0, g.e).map(e => `<div class="${e.caidos.length ? 'kill' : ''}${e.capitolio ? ' cap' : ''}">${art(e)}<span>${esc(e.texto)}</span></div>`).join('');
     log.scrollTop = log.scrollHeight;
     const cur = ev[g.e];
     const dlg = (cur.dialogo || []).map((l, i) =>
-      `<p style="animation-delay:${(0.5 + i * 0.8).toFixed(1)}s">${av(l.quien)}<span><b>${esc(l.quien)}:</b> «${esc(l.dice)}»</span></p>`).join('');
+      `<p style="animation-delay:${(0.5 + i * 0.8).toFixed(1)}s">${av(l.quien)}<span><b>${esc(l.quien)}:</b> ${esc(t('quote', l.dice))}</span></p>`).join('');
     const cap = cur.capitolio && day.capitolio;
-    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}${cur.capitolio ? ' cap' : ''}">${art(cur)}<div class="txt">${cur.capitolio ? `<small class="cap-tag">El Capitolio interviene${cap ? ' · ' + esc(cap) : ''}</small>` : ''}<span>${esc(cur.texto)}</span>${dlg ? `<div class="dlg">${dlg}</div>` : ''}</div></div>`;
+    stage.innerHTML = `<div class="now ${cur.caidos.length ? 'kill' : ''}${cur.capitolio ? ' cap' : ''}">${art(cur)}<div class="txt">${cur.capitolio ? `<small class="cap-tag">${t('capitolTag')}${cap ? ' · ' + esc(cap) : ''}</small>` : ''}<span>${esc(cur.texto)}</span>${dlg ? `<div class="dlg">${dlg}</div>` : ''}</div></div>`;
   }
   $('prevBtn').disabled = g.phase === 'intro';
   /* solo se espera a la IA en la introducción (hasta que llega) y dentro de los días; la arena y la cosecha nunca esperan */
   $('nextBtn').disabled = g.phase === 'win' || (g.phase === 'intro' ? !g.intro : (g.phase === 'events' || g.phase === 'cannon') && !day);
-  $('nextBtn').textContent = g.phase === 'intro' ? 'Ver la arena' : g.phase === 'arena' ? 'Ver la cosecha' : g.phase === 'reaping' ? 'Que empiecen los juegos' : g.phase === 'cannon' ? (g.d === g.plan.length - 1 ? 'Ver ganador' : 'Siguiente día') : 'Siguiente';
+  $('nextBtn').textContent = t(g.phase === 'intro' ? 'seeArena' : g.phase === 'arena' ? 'seeReaping' : g.phase === 'reaping' ? 'letBegin' : g.phase === 'cannon' ? (g.d === g.plan.length - 1 ? 'seeWinner' : 'nextDay') : 'next');
   const key = `${g.phase}|${g.d}|${g.e}|${day ? 1 : 0}|${g.intro ? 1 : 0}`;
   if (key !== g.lastKey) { g.lastKey = key; announce(g); }
 }

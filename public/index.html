@@ -12,39 +12,41 @@
 <body>
 
 <header class="wrap top" style="padding-bottom:0">
-  <h1>Simulador de los <span>juegos del hambre</span></h1>
-  <span class="chip" id="aiChip">Conectando con la IA…</span>
+  <h1 data-i18n-html="h1">Simulador de los <span>juegos del hambre</span></h1>
+  <div class="top-r">
+    <span class="chip" id="aiChip">Conectando con la IA…</span>
+    <select id="langSel" class="chip" data-i18n-aria="langLabel" aria-label="Idioma"><option value="es">Español</option><option value="en">English</option></select>
+  </div>
 </header>
 
 <!-- ============ PREPARACIÓN ============ -->
 <main id="vSetup" class="wrap setup">
   <section class="board">
-    <h2>Tributos <span id="count" style="color:var(--mut)"></span></h2>
+    <h2><span data-i18n="tributes">Tributos</span> <span id="count" style="color:var(--mut)"></span></h2>
     <div class="grid" id="roster"></div>
-    <p class="empty" id="emptyMsg">Todavía no hay nadie en la arena. Añade los nombres a la derecha.</p>
+    <p class="empty" id="emptyMsg" data-i18n="empty">Todavía no hay nadie en la arena. Añade los nombres a la derecha.</p>
   </section>
   <aside class="side">
-    <label>Añadir participantes
-      <div class="row"><input id="nameIn" placeholder="Pepe, María, Luis…" autocomplete="off" maxlength="200"><button id="addBtn">Añadir</button></div>
-      <small>Puedes pegar varios separados por comas o saltos de línea.</small>
+    <label><span data-i18n="addLabel">Añadir participantes</span>
+      <div class="row"><input id="nameIn" data-i18n-ph="namePh" placeholder="Pepe, María, Luis…" autocomplete="off" maxlength="200"><button id="addBtn" data-i18n="add">Añadir</button></div>
+      <small data-i18n="pasteHint">Puedes pegar varios separados por comas o saltos de línea.</small>
     </label>
-    <label>Días
+    <label><span data-i18n="days">Días</span>
       <select id="daysSel"></select>
     </label>
-    <label>Tono
+    <label><span data-i18n="tone">Tono</span>
       <select id="toneSel">
-        <option value="humor">Humor y situaciones absurdas</option>
-        <option value="epico">Épico y dramático (+18)</option>
-        <option value="caos">Caos total</option>
+        <option value="humor" data-i18n="toneHumor">Humor y situaciones absurdas</option>
+        <option value="epico" data-i18n="toneEpico">Épico y dramático (+18)</option>
+        <option value="caos" data-i18n="toneCaos">Caos total</option>
       </select>
     </label>
-    <label>Voz del narrador
-      <div class="row"><select id="voiceSel" style="flex:1"></select><button id="voiceTest" type="button">Probar</button></div>
-      <small id="voiceNote"></small>
+    <label><span data-i18n="narrator">Voz del narrador</span>
+      <div class="row"><select id="voiceSel" style="flex:1"></select><button id="voiceTest" type="button" data-i18n="test">Probar</button></div>
     </label>
     <p class="err" id="setupErr"></p>
-    <button class="go huge" id="startBtn">Empezar los juegos</button>
-    <button id="clearBtn">Vaciar lista</button>
+    <button class="go huge" id="startBtn" data-i18n="start">Empezar los juegos</button>
+    <button id="clearBtn" data-i18n="clear">Vaciar lista</button>
   </aside>
 </main>
 
@@ -53,16 +55,16 @@
   <div class="dayhead"><span class="big" id="dayNum">Día 1</span><p id="dayTitle"></p></div>
   <div class="log" id="log"></div>
   <div id="stage"></div>
-  <div class="strip" id="strip" aria-label="Participantes"></div>
+  <div class="strip" id="strip" data-i18n-aria="players" aria-label="Participantes"></div>
   <div class="ctrl">
-    <button id="prevBtn">Anterior</button>
+    <button id="prevBtn" data-i18n="prev">Anterior</button>
     <button class="go" id="nextBtn">Siguiente</button>
     <button id="voiceBtn" aria-pressed="true">Voz: sí</button>
     <button id="boomBtn" aria-pressed="true">Cañón: sí</button>
     <button id="autoBtn" aria-pressed="false">Auto: no</button>
     <button id="musicBtn" aria-pressed="true">Música: sí</button>
-    <button id="quitBtn">Volver a empezar</button>
-    <span class="hint">Flechas o espacio para avanzar</span>
+    <button id="quitBtn" data-i18n="quit">Volver a empezar</button>
+    <span class="hint" data-i18n="keysHint">Flechas o espacio para avanzar</span>
   </div>
 </main>
 

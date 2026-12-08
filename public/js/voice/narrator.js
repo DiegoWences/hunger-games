@@ -5,19 +5,19 @@ import { hue } from '../ui.js';
 import { S } from '../state.js';
 import { genero } from '../gender.js';
 import { azSpeak, azStop } from './azure.js';
-import { esVoices, fillVoices } from './selector.js';
-import { CLAUDE_VOICES, CLAUDE_VOZ_DEFECTO, AZ_CHICO, AZ_CHICA, IDIOMA } from '../constants/voices.js';
+import { navVoices, fillVoices, narrador } from './selector.js';
+import { lang, t, lista } from '../i18n.js';
+import { CLAUDE_VOICES, CLAUDE_VOZ_DEFECTO, VOCES } from '../constants/voices.js';
 
 /* presentación del narrador entre dos intervenciones */
-const reply = (prev, quien) => `Y ${quien} dice:`;
+const reply = (prev, quien) => t('andSays', quien);
 /* presentación de todo el diálogo de una vez: "Ana dice:", "Ana dice y Luis responde:",
-   "Habla Ana, le responde Luis y después Ana otra vez:" */
-const lista = xs => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : xs[0];
+   "Habla Ana, le responde Luis y después Ana otra vez:" (o lo mismo en inglés) */
 function turnos(dialogo) {
   const q = dialogo.map(l => l.quien);
-  if (q.length === 1) return `${q[0]} dice:`;
-  if (q.length === 2) return q[0] === q[1] ? `${q[0]} dice:` : `${q[0]} dice y ${q[1]} responde:`;
-  return `Habla ${q[0]}, le responde ${q[1]} y después ${lista(q.slice(2).map((n, i) => q.indexOf(n) < i + 2 ? `${n} otra vez` : n))}:`;
+  if (q.length === 1) return t('says', q[0]);
+  if (q.length === 2) return q[0] === q[1] ? t('says', q[0]) : t('saysReplies', q[0], q[1]);
+  return t('speaksThen', q[0], q[1], lista(q.slice(2).map((n, i) => q.indexOf(n) < i + 2 ? t('again', n) : n)));
 }
 
 export function stopVoice() {
@@ -35,7 +35,7 @@ export function vocesAzure(dialogo, narr) {
     const g = genero(quien) || (hue(quien) % 2 ? 'chica' : 'chico');
     const mismas = S.az.filter(v => v.gender === g).map(v => v.name);
     const pool = mismas.filter(v => v !== narr).length ? mismas.filter(v => v !== narr)
-      : mismas.length ? mismas : (g === 'chica' ? AZ_CHICA : AZ_CHICO);
+      : mismas.length ? mismas : VOCES[lang()][g];
     const start = hue(quien) % pool.length, orden = pool.map((_, k) => pool[(start + k) % pool.length]);
     const usadas = Object.values(vo);
     vo[quien] = orden.find(v => !usadas.includes(v)) || orden[0];
@@ -45,9 +45,9 @@ export function vocesAzure(dialogo, narr) {
 
 /* con Azure cada línea va con su voz fija, así que el narrador puede presentar a cada uno justo antes de hablar */
 function sayAzure(text, dialogo) {
-  const narr = S.az.some(v => v.name === S.opts.narrator) ? S.opts.narrator : $('voiceSel').value || S.az[0].name;
+  const narr = S.az.some(v => v.name === narrador()) ? narrador() : $('voiceSel').value || S.az[0].name;
   const vo = vocesAzure(dialogo, narr);
-  const lines = [{ text: dialogo.length ? `${text} ${dialogo[0].quien} dice:` : text, voice: narr }];
+  const lines = [{ text: dialogo.length ? `${text} ${t('says', dialogo[0].quien)}` : text, voice: narr }];
   dialogo.forEach((l, i) => {
     if (i > 0) lines.push({ text: reply(dialogo[i - 1].quien, l.quien), voice: narr });
     lines.push({ text: l.dice, voice: vo[l.quien] });
@@ -59,7 +59,8 @@ function sayAzure(text, dialogo) {
    Una línea corta suelta ("Y Ana dice:") se lee con la voz de otro idioma, así que todas las presentaciones
    van pegadas a la narración y después los personajes hablan seguidos, cada uno con su voz */
 function sayClaude(text, dialogo) {
-  const narr = CLAUDE_VOICES.includes(S.opts.narrator) ? S.opts.narrator : CLAUDE_VOZ_DEFECTO, others = CLAUDE_VOICES.filter(v => v !== narr);
+  const IDIOMA = VOCES[lang()].idioma;
+  const narr = CLAUDE_VOICES.includes(narrador()) ? narrador() : CLAUDE_VOZ_DEFECTO, others = CLAUDE_VOICES.filter(v => v !== narr);
   const lines = [{ text: dialogo.length ? `${text} ${turnos(dialogo)}` : text, voice: narr, language: IDIOMA }];
   /* cada personaje tiene "su" voz, pero dentro de una conversación nunca se repite entre dos personajes */
   const vo = {};
@@ -72,12 +73,12 @@ function sayClaude(text, dialogo) {
 }
 
 function sayBrowser(text, dialogo) {
-  if (dialogo.length) text += ' ' + dialogo.map((l, i) => `${i ? reply(dialogo[i - 1].quien, l.quien) : `${l.quien} dice:`} ${l.dice}`).join(' ');
+  if (dialogo.length) text += ' ' + dialogo.map((l, i) => `${i ? reply(dialogo[i - 1].quien, l.quien) : t('says', l.quien)} ${l.dice}`).join(' ');
   if (!window.speechSynthesis) return Promise.resolve(false);
   return new Promise(res => {
     try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = IDIOMA;
-      const vs = esVoices(), v = vs.find(x => x.name === S.opts.narrator) || vs.find(x => /^es(-|_)ES/i.test(x.lang)) || vs[0];
+      const V = VOCES[lang()], u = new SpeechSynthesisUtterance(text); u.lang = V.idioma;
+      const vs = navVoices(), v = vs.find(x => x.name === narrador()) || vs.find(x => V.navegadorDefecto.test(x.lang)) || vs[0];
       if (v) { u.voice = v; u.lang = v.lang; }
       u.onend = () => res(true); u.onerror = () => res(false); speechSynthesis.speak(u);
     } catch (e) { res(false); }

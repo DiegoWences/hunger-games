@@ -6,12 +6,17 @@ import { BG_FILE, BG_VOL, FINALE_FILE, FINALE_VOL, FINALE_CHORDS } from '../cons
 let finale = null, bg = null;
 export const hayFinal = () => !!finale;
 
+/* fundido de volumen. Siempre termina (y llama a done) en 2 s como mucho: en iPhone/iPad el volumen
+   no se puede cambiar desde la página, y sin esto la música de fondo nunca se paraba */
 function fadeTo(el, vol, done) {
   clearInterval(el._fade);
+  let ticks = 0;
+  const end = () => { clearInterval(el._fade); try { el.volume = vol; } catch (e) {} if (done) done(); };
   el._fade = setInterval(() => {
-    const step = (vol - el.volume) / 6;
-    if (Math.abs(vol - el.volume) < 0.01) { el.volume = vol; clearInterval(el._fade); if (done) done(); }
-    else el.volume = Math.min(1, Math.max(0, el.volume + (Math.abs(step) < 0.005 ? Math.sign(step) * 0.005 : step)));
+    const before = el.volume, step = (vol - before) / 6;
+    if (Math.abs(vol - before) < 0.01 || ++ticks > 20) return end();
+    try { el.volume = Math.min(1, Math.max(0, before + (Math.abs(step) < 0.005 ? Math.sign(step) * 0.005 : step))); } catch (e) {}
+    if (el.volume === before) end();   // volumen de solo lectura: no hay fundido posible
   }, 100);
 }
 

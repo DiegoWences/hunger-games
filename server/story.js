@@ -1,7 +1,7 @@
 /* El servidor monta él mismo el prompt de la IA a partir de los datos de la partida que manda la página.
    Así /api/sample no acepta texto libre: solo se puede pedir la introducción o un día del juego, y cada dato
    se comprueba contra las listas del juego (arenas, Capitolio, parentescos…) o se recorta a un tamaño razonable.
-   Los prompts son los mismos que usa la página en claude.ai (public/js/prompts.js). */
+   Los prompts son los mismos que usa la página en claude.ai (public/js/prompts.js), en español o en inglés (lang). */
 import { promptIntro, promptDia, TONES } from '../public/js/prompts.js';
 import { ARENAS, QUELLS, LINAJES } from '../public/js/constants/arenas.js';
 import { CAPITOL } from '../public/js/constants/capitol.js';
@@ -16,10 +16,12 @@ const int = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
 /* devuelve una partida limpia con solo lo que usan los prompts, o lanza un 400 */
 function limpiar(d) {
   if (!isObj(d)) throw bad('partida');
-  if (!Object.hasOwn(TONES, d.tone)) throw bad('tono');
+  if (d.lang !== 'es' && d.lang !== 'en') throw bad('idioma');
+  const lang = d.lang;
+  if (!Object.hasOwn(TONES[lang], d.tone)) throw bad('tono');
   if (!int(d.edicion, 10, 99)) throw bad('edición');
-  if (!ARENAS.some(([a]) => a === d.arena)) throw bad('arena');
-  if (d.vasallaje && !QUELLS.includes(d.vasallaje)) throw bad('vasallaje');
+  if (!ARENAS[lang].some(([a]) => a === d.arena)) throw bad('arena');
+  if (d.vasallaje && !QUELLS[lang].includes(d.vasallaje)) throw bad('vasallaje');
 
   if (!isObj(d.district)) throw bad('distritos');
   const names = Object.keys(d.district);
@@ -35,7 +37,7 @@ function limpiar(d) {
 
   let linaje = null;
   if (d.linaje) {
-    if (!isObj(d.linaje) || !esTributo(d.linaje.nombre) || !LINAJES.some(l => l[2] === d.linaje.rel)) throw bad('parentesco');
+    if (!isObj(d.linaje) || !esTributo(d.linaje.nombre) || !LINAJES[lang].some(l => l[2] === d.linaje.rel)) throw bad('parentesco');
     linaje = { nombre: d.linaje.nombre, rel: d.linaje.rel };
   }
   if (!esTributo(d.winner)) throw bad('ganador');
@@ -44,14 +46,14 @@ function limpiar(d) {
   const plan = d.plan.map(p => {
     if (!isObj(p) || !Array.isArray(p.alive) || !Array.isArray(p.victims)) throw bad('día');
     if (!p.alive.every(esTributo) || !p.victims.every(v => p.alive.includes(v))) throw bad('vivos y caídos');
-    const capitol = p.capitol ? CAPITOL.find(c => c.nombre === p.capitol) : null;
+    const capitol = p.capitol ? CAPITOL[lang].find(c => c.nombre === p.capitol) : null;
     if (p.capitol && !capitol) throw bad('intervención del Capitolio');
     return { day: int(p.day, 1, MAX_DIAS) ? p.day : 1, alive: [...p.alive], victims: [...p.victims], capitol };
   });
 
   const introArena = text(d.introArena, MAX_ARENA);
   return {
-    tone: d.tone, edicion: d.edicion, arena: d.arena, vasallaje: d.vasallaje || '', linaje, winner: d.winner,
+    lang, tone: d.tone, edicion: d.edicion, arena: d.arena, vasallaje: d.vasallaje || '', linaje, winner: d.winner,
     district, generos, plan, summary: text(d.summary, MAX_RESUMEN), intro: introArena ? { arena: introArena } : null,
   };
 }

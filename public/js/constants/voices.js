@@ -2,11 +2,22 @@
 export const CLAUDE_VOICES = ['buttery', 'airy', 'glassy', 'rounded'];
 export const CLAUDE_VOZ_DEFECTO = 'buttery';
 
-/* Voces de Azure (servidor local con clave): en los diálogos los chicos hablan con una y las chicas con otra.
-   Se usa la segunda de cada lista si el narrador ya usa la primera */
-export const AZ_CHICO = ['es-ES-AlvaroNeural', 'es-ES-SaulNeural'];
-export const AZ_CHICA = ['es-ES-ElviraNeural', 'es-ES-VeraNeural'];
-export const AZ_NARRADOR = 'es-ES-DarioNeural';
-
-export const IDIOMA = 'es-ES';
-export const FRASE_PRUEBA = 'Bienvenidos a los Juegos del Hambre. Y que la suerte esté siempre de vuestra parte.';
+/* Por idioma de la página:
+   - idioma: el que se pide a las voces de Claude y del navegador
+   - narrador: voz de Azure por defecto del narrador
+   - chico / chica: voces de Azure de reserva para los diálogos si la lista de Azure no tiene de ese género
+   - navegador / navegadorDefecto: qué voces del navegador valen y cuál se elige de primeras */
+export const VOCES = {
+  es: {
+    idioma: 'es-ES', narrador: 'es-ES-DarioNeural',
+    chico: ['es-ES-AlvaroNeural', 'es-ES-SaulNeural'], chica: ['es-ES-ElviraNeural', 'es-ES-VeraNeural'],
+    navegador: /^es/i, navegadorDefecto: /^es(-|_)ES/i,
+    prueba: 'Bienvenidos a los Juegos del Hambre. Y que la suerte esté siempre de vuestra parte.',
+  },
+  en: {
+    idioma: 'en-US', narrador: 'en-US-ChristopherNeural',
+    chico: ['en-US-GuyNeural', 'en-US-DavisNeural'], chica: ['en-US-JennyNeural', 'en-US-AriaNeural'],
+    navegador: /^en/i, navegadorDefecto: /^en(-|_)US/i,
+    prueba: 'Welcome to the Hunger Games. And may the odds be ever in your favor.',
+  },
+};

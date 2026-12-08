@@ -25,10 +25,11 @@ export const HAS_KEY = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC
 export const AZ_KEY = process.env.AZURE_SPEECH_KEY;
 export const AZ_REGION = process.env.AZURE_SPEECH_REGION;
 export const AZURE = !!(AZ_KEY && AZ_REGION);
-export const AZ_LOCALE = 'es-ES';
+/* idioma de la página -> voces de Azure de ese idioma */
+export const AZ_LOCALES = { es: 'es-ES', en: 'en-US' };
 export const AZ_FORMAT = 'audio-24khz-48kbitrate-mono-mp3';
-/* solo las neuronales normales de España: nombre corto, sin variantes HD ni multilingües */
-export const AZ_VOICE_RE = /^es-ES-[A-Za-z]+Neural$/;
+/* solo las neuronales normales de esos idiomas: nombre corto, sin variantes HD ni multilingües */
+export const AZ_VOICE_RE = /^(es-ES|en-US)-[A-Za-z]+Neural$/;
 export const TTS_MAX_CHARS = 3000;
 
 export const MAX_BODY = 200_000;

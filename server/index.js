@@ -35,9 +35,9 @@ function serveStatic(url, res) {
 const routes = {
   'GET /api/status': async () => ({ ai: !!client, model: MODEL, azure: AZURE }),
 
-  'GET /api/voices': async () => {
+  'GET /api/voices': async (req, res, url) => {
     if (!AZURE) throw Object.assign(new Error(NO_AZURE), { status: 503 });
-    return azure.voices();
+    return azure.voices(url.searchParams.get('lang'));
   },
 
   'POST /api/tts': async (req, res) => {
@@ -70,7 +70,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const route = routes[`${req.method} ${url.pathname}`];
     if (!route) return serveStatic(url, res);
-    const out = await route(req, res);
+    const out = await route(req, res, url);
     if (out !== undefined && !res.headersSent) send(res, 200, out);
   } catch (e) {
     console.error('  Error:', e.message);

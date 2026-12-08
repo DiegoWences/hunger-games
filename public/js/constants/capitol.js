@@ -1,5 +1,5 @@
-/* intervenciones del Capitolio: amenaza (intro), cómo cae alguien (kill) y cómo se salva alguien (save) */
-export const CAPITOL = [
+/* intervenciones del Capitolio, en español y en inglés: amenaza (intro), cómo cae alguien (kill) y cómo se salva alguien (save) */
+const CAPITOL_ES = [
   { nombre: 'Mutos lobo', tipo: 'muto', intro: 'Al caer la noche, unos lobos enormes de pelaje erizado y ojos inquietantemente humanos salen del bosque. Son mutos del Capitolio: cazan en manada y no se cansan nunca.',
     kill: 'La manada de mutos rodea a {A} antes de que llegue a los árboles; sus aullidos se oyen en toda la arena.', save: ['{A} trepa a lo más alto de un árbol y pasa la noche viendo cómo los mutos dan vueltas abajo, gruñendo.', '{A} enciende una antorcha y la agita delante de la manada; los mutos dudan lo justo para que pueda huir.'] },
   { nombre: 'Rastrevíspulas', tipo: 'muto', intro: 'Un zumbido metálico llena el aire: alguien ha despertado un nido de rastrevíspulas, avispas creadas por el Capitolio cuya picadura provoca alucinaciones terribles.',
@@ -19,3 +19,26 @@ export const CAPITOL = [
   { nombre: 'El banquete', tipo: 'patrocinador', intro: 'Trompetas en el cielo: el Capitolio anuncia un banquete en la Cornucopia, con una mochila para cada tributo con lo que más necesita. Es una invitación… y una trampa.',
     kill: '{A} corre hacia la Cornucopia a por su mochila y alguien le estaba esperando escondido dentro.', save: ['{A} agarra su mochila en plena carrera y desaparece entre los árboles antes de que nadie reaccione.', '{A} no se acerca: desde lejos ve la trampa y decide que su mochila puede esperar.'] }
 ];
+
+const CAPITOL_EN = [
+  { nombre: 'Wolf mutts', tipo: 'muto', intro: 'As night falls, huge wolves with bristling fur and unsettlingly human eyes come out of the forest. They are Capitol mutts: they hunt in packs and never tire.',
+    kill: 'The pack of mutts surrounds {A} before they reach the trees; their howls echo across the whole arena.', save: ['{A} climbs to the top of a tree and spends the night watching the mutts circle below, growling.', '{A} lights a torch and waves it at the pack; the mutts hesitate just long enough for {A} to escape.'] },
+  { nombre: 'Tracker jackers', tipo: 'muto', intro: 'A metallic buzzing fills the air: someone has woken a nest of tracker jackers, wasps created by the Capitol whose sting causes terrible hallucinations.',
+    kill: '{A} is stung several times by tracker jackers, gets lost in hallucinations and wanders aimlessly into a clearing they never come out of.', save: ['{A} dives into the river and holds their breath underwater until the swarm gives up and moves away.', '{A} recognizes the buzzing in time and slips away quietly before the nest fully wakes.'] },
+  { nombre: 'Mutant monkeys', tipo: 'muto', intro: 'A horde of long-fanged monkeys drops from the treetops, faster and angrier than any natural animal. They attack anything that moves.',
+    kill: 'The monkeys corner {A} against the shore; there are too many of them and nowhere to run.', save: ['{A} throws their food far away and escapes while the monkeys fight over it.', "{A} squeezes into a cave so narrow the monkeys can't fit, and waits there until they give up."] },
+  { nombre: 'Wall of fire', tipo: 'fuego', intro: 'The Gamemakers are bored: a wall of fire several meters high sweeps across the arena, pushing the tributes toward the center. The air smells of smoke and burnt resin.',
+    kill: '{A} is trapped between the flames and a rock wall, and the smoke does the rest.', save: ['{A} runs downhill and throws themselves into the lake just as the flames reach their backpack.', '{A} digs a hole next to a rock, covers themselves with dirt and lets the fire pass overhead.'] },
+  { nombre: 'Acid fog', tipo: 'niebla', intro: 'A thick, shimmering fog rolls silently down from the hills. Wherever it touches skin it leaves blisters, and it moves as if it knows where it is going.',
+    kill: '{A} loses their way inside the acid fog, walks in circles and never finds the way out.', save: ['{A} covers themselves in mud, holds their breath and runs for the water, where the fog does not dare to go.', '{A} climbs to the highest branch of a tree and watches the fog pass below, inches from their feet.'] },
+  { nombre: 'Flood', tipo: 'agua', intro: 'A distant rumble: the Capitol has opened the floodgates and the water starts rising across the low part of the arena.',
+    kill: '{A} goes back for their supplies and the current sweeps them away before they can grab onto anything.', save: ['{A} clings to a drifting log and floats to high ground, soaked but alive.', '{A} climbs to the top of the Cornucopia and holds on there until the water stops rising.'] },
+  { nombre: 'Earthquake', tipo: 'caida', intro: 'The arena floor shakes and splits into huge cracks: the Gamemakers are reshaping the terrain with the tributes still inside.',
+    kill: "A crack opens under {A}'s feet; they try to jump to the other side and fall short.", save: ['{A} leaps from rock to rock as the ground sinks with every step, and reaches solid ground by a hair.', '{A} lies flat on the ground and grips some roots while the earth moves all around.'] },
+  { nombre: 'Lightning storm', tipo: 'rayo', intro: 'The sky suddenly goes dark. Every hour on the hour, lightning strikes the same giant tree: the arena works like a clock, and someone has to figure it out.',
+    kill: '{A} takes shelter from the rain under the giant tree right on the hour.', save: ['{A} counts the strikes, figures out the clock and moves away from the tree with a minute to spare.', '{A} lies down in a hollow in the ground, far from any tree, and waits for the storm to pass.'] },
+  { nombre: 'The feast', tipo: 'patrocinador', intro: 'Trumpets in the sky: the Capitol announces a feast at the Cornucopia, with a backpack for each tribute holding what they need most. It is an invitation… and a trap.',
+    kill: '{A} races to the Cornucopia for their backpack, and someone was waiting hidden inside.', save: ['{A} grabs their backpack mid-sprint and vanishes into the trees before anyone can react.', '{A} stays away: from a distance they spot the trap and decide their backpack can wait.'] }
+];
+
+export const CAPITOL = { es: CAPITOL_ES, en: CAPITOL_EN };

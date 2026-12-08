@@ -24,6 +24,11 @@ button:disabled{opacity:.45;cursor:default}
 .top h1 span{color:var(--fire)}
 .chip{margin-left:auto;font-size:.8em;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:.3em .9em}
 .chip.on{color:var(--gold);border-color:#5a4520}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.top-r .chip{margin-left:0}
+select.chip{background:transparent;color:var(--ink);cursor:pointer}
+select.chip option{background:var(--bg2);color:var(--ink)}
+select.chip:disabled{opacity:.5;cursor:not-allowed}
 
 /* ---------- preparación ---------- */
 .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(20px,3vw,48px);align-items:start}
