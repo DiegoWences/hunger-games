@@ -28,9 +28,12 @@ button:disabled{opacity:.45;cursor:default}
 .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:clamp(20px,3vw,48px);align-items:start}
 .board{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2vw,28px);min-height:320px}
 .board h2{font-size:clamp(24px,2.2vw,40px);margin-bottom:.4em}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .trib{display:flex;align-items:center;gap:10px;background:#0e1014;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
-.trib b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.trib .who{flex:1;display:grid;gap:4px}
+.trib b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.trib select{justify-self:start;max-width:100%;min-height:32px;padding:0 .4em;font-size:.8em;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--mut);cursor:pointer}
+.trib select:has(option[value=""]:checked){color:var(--gold);border-color:#5a4520}
 .trib button{min-height:36px;padding:0 .6em;background:none;border:0;color:var(--mut)}
 .av{flex:none;width:2.2em;height:2.2em;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#111;font-size:.95em}
 .empty{color:var(--mut);padding:2em 0}

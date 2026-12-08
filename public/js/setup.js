@@ -1,14 +1,23 @@
 /* Pantalla de preparación: lista de tributos y número de días */
 import { $ } from './util.js';
 import { esc, av } from './ui.js';
-import { S, saveNames } from './state.js';
+import { S, saveNames, saveGenders } from './state.js';
+import { genero, setGenero } from './gender.js';
 import { autoDays } from './game/plan.js';
 
 const MAX_TRIBUTOS = 48, MAX_NOMBRE = 30;
+const GENEROS = [['chico', 'Chico'], ['chica', 'Chica']];
+
+/* desplegable de género de cada tributo; si el nombre no lo deja claro, empieza en "¿Chico o chica?" */
+function generoSel(n, i) {
+  const g = genero(n);
+  return `<select data-g="${i}" aria-label="Género de ${esc(n)}">` + (g ? '' : '<option value="" selected>¿Chico o chica?</option>') +
+    GENEROS.map(([v, l]) => `<option value="${v}"${g === v ? ' selected' : ''}>${l}</option>`).join('') + '</select>';
+}
 
 export function renderSetup() {
   const names = S.names;
-  $('roster').innerHTML = names.map((n, i) => `<div class="trib">${av(n)}<b title="${esc(n)}">${esc(n)}</b><button data-i="${i}" aria-label="Quitar ${esc(n)}">✕</button></div>`).join('');
+  $('roster').innerHTML = names.map((n, i) => `<div class="trib">${av(n)}<div class="who"><b title="${esc(n)}">${esc(n)}</b>${generoSel(n, i)}</div><button data-i="${i}" aria-label="Quitar ${esc(n)}">✕</button></div>`).join('');
   $('emptyMsg').hidden = names.length > 0;
   $('count').textContent = names.length ? `(${names.length})` : '';
   const sel = $('daysSel'), prev = sel.value;
@@ -29,7 +38,16 @@ function addNames(raw) {
 export function iniciarPreparacion() {
   $('addBtn').onclick = () => { addNames($('nameIn').value); $('nameIn').value = ''; $('nameIn').focus(); };
   $('nameIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('addBtn').click(); } });
-  $('roster').onclick = e => { const b = e.target.closest('button[data-i]'); if (b) { S.names.splice(+b.dataset.i, 1); saveNames(); renderSetup(); } };
-  $('clearBtn').onclick = () => { S.names = []; saveNames(); renderSetup(); };
+  $('roster').onclick = e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const [n] = S.names.splice(+b.dataset.i, 1);
+    delete S.genders[n]; saveGenders(); saveNames(); renderSetup();
+  };
+  $('roster').onchange = e => {
+    const s = e.target.closest('select[data-g]'); if (!s) return;
+    setGenero(S.names[+s.dataset.g], s.value);
+    s.querySelector('option[value=""]')?.remove();
+  };
+  $('clearBtn').onclick = () => { S.names = []; S.genders = {}; saveGenders(); saveNames(); renderSetup(); };
   renderSetup();
 }
