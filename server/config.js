@@ -32,3 +32,15 @@ export const AZ_VOICE_RE = /^es-ES-[A-Za-z]+Neural$/;
 export const TTS_MAX_CHARS = 3000;
 
 export const MAX_BODY = 200_000;
+
+/* Límites contra el abuso (ver limits.js). Se pueden cambiar con variables de entorno, sin tocar código */
+const num = (name, def) => { const v = Number(process.env[name]); return Number.isFinite(v) && v >= 0 ? v : def; };
+/* por visitante (IP), por hora: una partida normal hace ~100 líneas de voz y ~11 llamadas a la IA */
+export const RATE_TTS_PER_HOUR = num('RATE_TTS_PER_HOUR', 300);
+export const RATE_SAMPLE_PER_HOUR = num('RATE_SAMPLE_PER_HOUR', 40);
+/* total del día entre todos los visitantes (el día cambia a medianoche de Madrid) */
+export const DAILY_TTS_CHARS = num('DAILY_TTS_CHARS', 300_000);
+export const DAILY_SAMPLE_CALLS = num('DAILY_SAMPLE_CALLS', 200);
+/* orígenes extra desde los que se aceptan llamadas a la API, separados por comas
+   (el propio dominio desde el que se sirve la página siempre vale) */
+export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
