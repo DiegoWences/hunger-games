@@ -6,12 +6,12 @@ import { genero, setGenero } from './gender.js';
 import { autoDays } from './game/plan.js';
 
 const MAX_TRIBUTOS = 48, MAX_NOMBRE = 30;
-const GENEROS = [['chico', 'Chico'], ['chica', 'Chica']];
+const GENEROS = [['chico', 'Hombre'], ['chica', 'Mujer']];
 
-/* desplegable de género de cada tributo; si el nombre no lo deja claro, empieza en "¿Chico o chica?" */
+/* desplegable de género de cada tributo; si el nombre no lo deja claro, empieza en "¿Hombre o mujer?" */
 function generoSel(n, i) {
   const g = genero(n);
-  return `<select data-g="${i}" aria-label="Género de ${esc(n)}">` + (g ? '' : '<option value="" selected>¿Chico o chica?</option>') +
+  return `<select data-g="${i}" aria-label="Género de ${esc(n)}">` + (g ? '' : '<option value="" selected>¿Hombre o mujer?</option>') +
     GENEROS.map(([v, l]) => `<option value="${v}"${g === v ? ' selected' : ''}>${l}</option>`).join('') + '</select>';
 }
 
