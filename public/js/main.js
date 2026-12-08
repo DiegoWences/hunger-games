@@ -57,6 +57,3 @@ document.addEventListener('keydown', e => {
   if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
   if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
 });
-$('fsBtn').onclick = () => {
-  try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
-};

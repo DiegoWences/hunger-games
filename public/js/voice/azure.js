@@ -13,8 +13,6 @@ export async function cargarVocesAzure() {
   return false;
 }
 
-/* nombre bonito de una voz ("es-ES-AlvaroNeural" → "Álvaro") */
-export const azName = v => { const x = S.az && S.az.find(a => a.name === v); return x ? x.label : v.replace(/^es-ES-|Neural$/g, ''); };
 
 export function azStop() { const c = azCur; azCur = null; if (c) { c.cancelled = true; try { c.audio && c.audio.pause(); } catch (e) {} c.release && c.release(); } }
 

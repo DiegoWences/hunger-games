@@ -26,15 +26,31 @@ export function stopVoice() {
   try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {}
 }
 
-/* con Azure cada línea va con su voz fija, así que el narrador puede presentar a cada uno justo antes de hablar.
-   Los chicos tienen una voz y las chicas otra (la segunda de cada lista si el narrador ya usa la primera) */
+/* voz de Azure de cada personaje de un diálogo: siempre de su mismo género, nunca la del narrador
+   (salvo que sea la única de ese género) y, mientras queden, distinta para cada personaje del mismo género.
+   Cada personaje tiene "su" voz preferida según su nombre, así suele sonar igual en todos sus diálogos */
+export function vocesAzure(dialogo, narr) {
+  const vo = {};
+  for (const { quien } of dialogo) if (!vo[quien]) {
+    const g = genero(quien) || (hue(quien) % 2 ? 'chica' : 'chico');
+    const mismas = S.az.filter(v => v.gender === g).map(v => v.name);
+    const pool = mismas.filter(v => v !== narr).length ? mismas.filter(v => v !== narr)
+      : mismas.length ? mismas : (g === 'chica' ? AZ_CHICA : AZ_CHICO);
+    const start = hue(quien) % pool.length, orden = pool.map((_, k) => pool[(start + k) % pool.length]);
+    const usadas = Object.values(vo);
+    vo[quien] = orden.find(v => !usadas.includes(v)) || orden[0];
+  }
+  return vo;
+}
+
+/* con Azure cada línea va con su voz fija, así que el narrador puede presentar a cada uno justo antes de hablar */
 function sayAzure(text, dialogo) {
   const narr = S.az.some(v => v.name === S.opts.narrator) ? S.opts.narrator : $('voiceSel').value || S.az[0].name;
-  const voz = n => { const g = genero(n) || (hue(n) % 2 ? 'chica' : 'chico'), l = g === 'chica' ? AZ_CHICA : AZ_CHICO; return l.find(v => v !== narr) || l[0]; };
+  const vo = vocesAzure(dialogo, narr);
   const lines = [{ text: dialogo.length ? `${text} ${dialogo[0].quien} dice:` : text, voice: narr }];
   dialogo.forEach((l, i) => {
     if (i > 0) lines.push({ text: reply(dialogo[i - 1].quien, l.quien), voice: narr });
-    lines.push({ text: l.dice, voice: voz(l.quien) });
+    lines.push({ text: l.dice, voice: vo[l.quien] });
   });
   return azSpeak(lines);
 }
