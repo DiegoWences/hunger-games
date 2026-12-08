@@ -3,7 +3,7 @@ import { $ } from './util.js';
 import { esc, av } from './ui.js';
 import { S, saveNames, saveGenders } from './state.js';
 import { genero, setGenero } from './gender.js';
-import { autoDays } from './game/plan.js';
+import { autoDays, minutosPartida, MIN_DIAS, MAX_DIAS } from './game/plan.js';
 
 const MAX_TRIBUTOS = 48, MAX_NOMBRE = 30;
 const GENEROS = [['chico', 'Hombre'], ['chica', 'Mujer']];
@@ -22,8 +22,9 @@ export function renderSetup() {
   $('count').textContent = names.length ? `(${names.length})` : '';
   const sel = $('daysSel'), prev = sel.value;
   const auto = autoDays(names.length);
-  sel.innerHTML = `<option value="auto">Automático (${auto})</option>` +
-    Array.from({ length: 10 }, (_, i) => i + 3).map(d => `<option value="${d}">${d} días</option>`).join('');
+  const dur = d => `${d} días · unos ${minutosPartida(d)} min`;
+  sel.innerHTML = `<option value="auto">Automático (${dur(auto)})</option>` +
+    Array.from({ length: MAX_DIAS - MIN_DIAS + 1 }, (_, i) => i + MIN_DIAS).map(d => `<option value="${d}">${dur(d)}</option>`).join('');
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
 }
 

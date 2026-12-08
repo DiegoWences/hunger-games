@@ -3,7 +3,11 @@ import { shuffle, pick } from '../util.js';
 import { ARENAS, QUELLS, CANON, LINAJES } from '../constants/arenas.js';
 import { CAPITOL } from '../constants/capitol.js';
 
-export const autoDays = n => Math.max(3, Math.min(10, Math.ceil(n / 2)));
+export const MIN_DIAS = 3;
+export const MAX_DIAS = 7;
+export const autoDays = n => Math.max(MIN_DIAS, Math.min(MAX_DIAS, Math.ceil(n / 2)));
+/* duración aproximada de una partida: unos 10 min con 3 días y 5 min más por cada día extra */
+export const minutosPartida = dias => 10 + (dias - MIN_DIAS) * 5;
 
 export function planGame(list, days) {
   let alive = shuffle(list), remaining = list.length - 1;
