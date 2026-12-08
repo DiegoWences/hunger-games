@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Los juegos del hambre</title>
+<meta name="claude:search" content="Simulador de arena para jugar entre amigos: añades los nombres de los participantes y la IA narra día a día una edición de unos juegos de supervivencia, con distritos, intervenciones del Capitolio, diálogos y cañonazos por cada caído. Pantalla oscura tipo cartel nocturno, letra grande para verlo en la tele, con narrador por voz. Parecido a un hunger games simulator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/arena.css">
+</head>
+<body>
+
+<header class="wrap top" style="padding-bottom:0">
+  <h1>Los <span>juegos del hambre</span></h1>
+  <span class="chip" id="aiChip">Conectando con la IA…</span>
+  <button id="fsBtn" title="Pantalla completa">Pantalla completa</button>
+</header>
+
+<!-- ============ PREPARACIÓN ============ -->
+<main id="vSetup" class="wrap setup">
+  <section class="board">
+    <h2>Tributos <span id="count" style="color:var(--mut)"></span></h2>
+    <div class="grid" id="roster"></div>
+    <p class="empty" id="emptyMsg">Todavía no hay nadie en la arena. Añade los nombres a la derecha.</p>
+  </section>
+  <aside class="side">
+    <label>Añadir participantes
+      <div class="row"><input id="nameIn" placeholder="Pepe, María, Luis…" autocomplete="off" maxlength="200"><button id="addBtn">Añadir</button></div>
+      <small>Puedes pegar varios separados por comas o saltos de línea.</small>
+    </label>
+    <label>Días
+      <select id="daysSel"></select>
+    </label>
+    <label>Tono
+      <select id="toneSel">
+        <option value="humor">Humor y situaciones absurdas</option>
+        <option value="epico">Épico y dramático (+18)</option>
+        <option value="caos">Caos total</option>
+      </select>
+    </label>
+    <label>Voz del narrador
+      <div class="row"><select id="voiceSel" style="flex:1"></select><button id="voiceTest" type="button">Probar</button></div>
+      <small id="voiceNote"></small>
+    </label>
+    <p class="err" id="setupErr"></p>
+    <button class="go huge" id="startBtn">Empezar los juegos</button>
+    <button id="clearBtn">Vaciar lista</button>
+  </aside>
+</main>
+
+<!-- ============ PARTIDA ============ -->
+<main id="vPlay" class="wrap play" hidden>
+  <div class="dayhead"><span class="big" id="dayNum">Día 1</span><p id="dayTitle"></p></div>
+  <div class="log" id="log"></div>
+  <div id="stage"></div>
+  <div class="strip" id="strip" aria-label="Participantes"></div>
+  <div class="ctrl">
+    <button id="prevBtn">Anterior</button>
+    <button class="go" id="nextBtn">Siguiente</button>
+    <button id="voiceBtn" aria-pressed="true">Voz: sí</button>
+    <button id="boomBtn" aria-pressed="true">Cañón: sí</button>
+    <button id="autoBtn" aria-pressed="false">Auto: no</button>
+    <button id="musicBtn" aria-pressed="true">Música: sí</button>
+    <button id="quitBtn">Volver a empezar</button>
+    <span class="hint">Flechas o espacio para avanzar</span>
+  </div>
+</main>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
